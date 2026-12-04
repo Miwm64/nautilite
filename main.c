@@ -21,6 +21,13 @@ int clone(char* cmd) {
 
     if (pid == 0) {
         printf("i am the child, pid=%d\n", getpid());
+
+        char *argv[] = {cmd, NULL};
+        char *envp[] = {NULL};
+
+        execve(cmd, argv, envp);
+        perror("execve");
+
         return 0;
     } else {
         printf("i am the parent, pid=%d\n", getpid());
