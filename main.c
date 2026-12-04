@@ -1,9 +1,29 @@
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <err.h>
 
+int clone(char*);
 
-int main(void) {
-    char* text = "Hello, World!\n";
-    write(1, text, strlen(text));
-    return 0;
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        return 2;
+    }
+    int res = clone(argv[1]);
+    return res;
+}
+
+int clone(char* cmd) {
+    pid_t pid = fork();
+    if (pid == -1) {
+        return 1;
+    }
+
+    if (pid == 0) {
+        printf("i am the child, pid=%d\n", getpid());
+        return 0;
+    } else {
+        printf("i am the parent, pid=%d\n", getpid());
+        return 0;
+    }
 }
