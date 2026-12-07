@@ -1,7 +1,24 @@
 cmake_minimum_required(VERSION 3.25)
-project(nautilite C)
+
+project(nautilite LANGUAGES C)
 
 set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 
-add_executable(${CMAKE_PROJECT_NAME}
-    main.c)
+add_library(nautilite_core STATIC
+        src/core/process.c
+)
+
+add_library(nautilite::core ALIAS nautilite_core)
+
+target_include_directories(nautilite_core PUBLIC include)
+
+set_target_properties(nautilite_core PROPERTIES
+        OUTPUT_NAME nautilite
+)
+
+add_executable(nautilite
+        src/cli/main.c
+)
+
+target_link_libraries(nautilite PRIVATE nautilite::core)
