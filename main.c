@@ -4,7 +4,7 @@
 
 int main(void) {
     char* text = "Hello, World!\n";
-    int s = write(1, text, strlen(text));
+    long s = write(1, text, strlen(text));
     if (s == 0) {
         return 1;
     }
