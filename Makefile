@@ -9,7 +9,10 @@ CLANG_TIDY ?= clang-tidy
 
 WARNINGS_AS_ERRORS ?= OFF
 
-SOURCES := $(wildcard src/*/*.c src/*/*.h include/nautilite/*.h)
+SOURCES := $(wildcard *.c *.h \
+                      src/*.c src/*.h \
+                      src/*/*.c src/*/*.h \
+                      include/nautilite/*.h)
 
 all: build
 
