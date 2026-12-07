@@ -18,3 +18,33 @@ jobs:
           re-pull-request-title: '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9-]+\))?!?: .+'
           commit-message-subject-max-length: 72
           commit-message-body-max-length: 100
+
+  format:
+    name: Formatting
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v6
+      - run: make format-check CLANG_FORMAT=clang-format-18
+
+  lint:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v6
+      - run: make lint CLANG=clang-18 CLANG_TIDY=clang-tidy-18
+
+  build:
+    name: Build (${{ matrix.compiler }}, ${{ matrix.build_type }})
+    runs-on: ubuntu-24.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang-18]
+        build_type: [Debug, Release]
+
+    steps:
+      - uses: actions/checkout@v6
+      - run: make build CC=${{ matrix.compiler }} BUILD_TYPE=${{ matrix.build_type }} WARNINGS_AS_ERRORS=ON
