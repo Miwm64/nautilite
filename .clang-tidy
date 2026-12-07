@@ -1,0 +1,11 @@
+Checks: >
+  -*,
+  clang-analyzer-*,
+  bugprone-*,
+  cert-*
+
+WarningsAsErrors: '*'
+
+HeaderFilterRegex: '(src|include|tests)/'
+
+FormatStyle: none
