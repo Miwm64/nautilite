@@ -10,4 +10,4 @@ build:
 	@ echo "Build successful"
 
 run: build
-	@ ./build/debug/nautilite
+	@ ./build/debug/nautilite ${ARGS}
