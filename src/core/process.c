@@ -1,8 +1,8 @@
-#include <nautilite/nautilite.h>
 #include <errno.h>
+#include <nautilite/nautilite.h>
 
 
-int nautilite_run(const char *path, char *const argv[]) {
+int nautilite_run(const char* path, char* const argv[]) {
     (void)path;
     (void)argv;
 
