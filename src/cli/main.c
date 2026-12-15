@@ -1,12 +1,24 @@
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
+#include "nautilite/nautilite.h"
 
-int main(void) {
-    char* text = "Hello, World!\n";
-    long s = write(1, text, strlen(text));
-    if (s == 0) {
-        return 1;
+enum nautilite_exit_code {
+    NAUTILITE_USAGE = 2,
+    NAUTILITE_RUNTIME_ERROR = 125,
+    NAUTILITE_CANNOT_EXEC = 126,
+    NAUTILITE_NOT_FOUND = 127,
+};
+
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        return NAUTILITE_USAGE;
     }
+
+    int res = nautilite_run(argv[1], NULL);
+
+
     return 0;
 }
