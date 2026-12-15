@@ -1,7 +1,16 @@
 #include <errno.h>
+#include <unistd.h>
 #include <nautilite/nautilite.h>
+#include <linux/sched.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#include <signal.h>
 
+long create_process() {
+    struct clone_args args = {
+        .exit_signal = SIGCHLD
+    };
+    long res = syscall(SYS_clone3, &args, sizeof(args));
 
-void create_process() {
-    return;
+    return res;
 }
