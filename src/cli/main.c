@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
         return NAUTILITE_USAGE;
     }
 
-    int res = nautilite_run(argv[1], NULL);
+    int res = nautilite_run(argv[1], argv+1);
 
 
     return 0;

@@ -14,3 +14,8 @@ long create_process() {
 
     return res;
 }
+
+void exec_program(const char *path, char *const argv[], char *const envp[]) {
+    execve(path, argv, envp);
+    return;
+}
