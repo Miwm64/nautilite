@@ -41,4 +41,4 @@ lint:
 check: format-check lint build
 
 run: build
-	$(BUILD_DIR)/nautilite $(ARGS)
+	@$(BUILD_DIR)/nautilite $(ARGS)
