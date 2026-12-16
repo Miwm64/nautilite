@@ -1,10 +1,10 @@
-#include "internal.h"
 #include <err.h>
 #include <errno.h>
-#include <nautilite/nautilite.h>
 #include <stdio.h>
-#include <sys/wait.h>
 #include <unistd.h>
+#include <nautilite/nautilite.h>
+#include <sys/wait.h>
+#include "internal.h"
 
 // static helper declarations
 static _Noreturn void child_run(const char* path, char* const argv[]);

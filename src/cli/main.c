@@ -1,8 +1,6 @@
-#include "nautilite/nautilite.h"
 #include <err.h>
-#include <errno.h>
 #include <stdio.h>
-#include <string.h>
+#include "nautilite/nautilite.h"
 
 enum nautilite_exit_code {
     NAUTILITE_USAGE = 2,
