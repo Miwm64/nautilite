@@ -44,9 +44,14 @@ static int parent_run(pid_t pid, struct nautilite_result* result) {
     if (WIFEXITED(status)) {
         result->type = TERMINATION_EXITED;
         result->value = WEXITSTATUS(status);
-    } else if (WIFSIGNALED(status)) {
+    }
+    else if (WIFSIGNALED(status)) {
         result->type = TERMINATION_SIGNALED;
         result->value = WTERMSIG(status);
+    }
+    else {
+        errno = EIO;
+        return -1;
     }
 
     return 0;
