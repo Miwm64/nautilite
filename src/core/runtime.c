@@ -4,6 +4,7 @@
 #include <nautilite/nautilite.h>
 #include "internal.h"
 #include <sys/wait.h>
+#include <err.h>
 
 // static helper declarations
 static _Noreturn void child_run(const char* path, char* const argv[]);

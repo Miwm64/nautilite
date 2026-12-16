@@ -14,6 +14,7 @@ enum nautilite_exit_code {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
+        fprintf(stderr, "Usage: nautilite <program> [args...]");
         return NAUTILITE_USAGE;
     }
 
@@ -25,5 +26,8 @@ int main(int argc, char** argv) {
         return NAUTILITE_RUNTIME_ERROR;
     }
 
-    return 0;
+    if (result.type == TERMINATION_SIGNALED) {
+        return result.value + 128;
+    }
+    return result.value;
 }
