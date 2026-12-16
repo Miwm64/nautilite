@@ -20,9 +20,9 @@ long create_process() {
     struct clone_args args = {
         .exit_signal = SIGCHLD
     };
-    long res = syscall(SYS_clone3, &args, sizeof(args));
+    const long res = syscall(SYS_clone3, &args, sizeof(args));
 
-    return res;
+    return (pid_t)res;
 }
 
 // calls execve
@@ -33,7 +33,7 @@ void exec_program(const char *path, char *const argv[], char *const envp[]) {
 
 int wait_process(pid_t pid, int *status) {
     while (true) {
-        int res = waitpid(pid, status, 0);
+        const pid_t res = waitpid(pid, status, 0);
         if (res == -1) {
             if (errno == EINTR) {
                 continue;
