@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <sys/wait.h>
 
+#include "internal.h"
 
 /* create process
  * returns:
@@ -15,7 +16,7 @@
  * 0 in child process,
  * pid of child in the parent process
 */
-static long create_process() {
+long create_process() {
     struct clone_args args = {
         .exit_signal = SIGCHLD
     };
@@ -25,12 +26,12 @@ static long create_process() {
 }
 
 // calls execve
-static void exec_program(const char *path, char *const argv[], char *const envp[]) {
+void exec_program(const char *path, char *const argv[], char *const envp[]) {
     execve(path, argv, envp);
     return;
 }
-1
-static int wait_process(pid_t pid, int *status) {
+
+int wait_process(pid_t pid, int *status) {
     while (true) {
         int res = waitpid(pid, status, 0);
         if (res == -1) {

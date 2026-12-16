@@ -17,7 +17,9 @@ int main(int argc, char** argv) {
         return NAUTILITE_USAGE;
     }
 
-    int res = nautilite_run(argv[1], argv+1);
+    struct nautilite_result result;
+
+    int res = nautilite_run(argv[1], argv+1, &result);
     if (res == -1) {
         warn("run failed");
         return NAUTILITE_RUNTIME_ERROR;
