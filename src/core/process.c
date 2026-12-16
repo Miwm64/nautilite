@@ -6,7 +6,14 @@
 #include <unistd.h>
 #include <signal.h>
 
-long create_process() {
+
+/* create process
+ * returns:
+ * -1 on error,
+ * 0 in child process,
+ * pid of child in the parent process
+*/
+static long create_process() {
     struct clone_args args = {
         .exit_signal = SIGCHLD
     };
@@ -15,7 +22,8 @@ long create_process() {
     return res;
 }
 
-void exec_program(const char *path, char *const argv[], char *const envp[]) {
+// calls execve
+static void exec_program(const char *path, char *const argv[], char *const envp[]) {
     execve(path, argv, envp);
     return;
 }

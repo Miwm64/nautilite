@@ -1,7 +1,7 @@
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
-
+#include <err.h>
 #include "nautilite/nautilite.h"
 
 enum nautilite_exit_code {
@@ -18,7 +18,10 @@ int main(int argc, char** argv) {
     }
 
     int res = nautilite_run(argv[1], argv+1);
-
+    if (res == -1) {
+        warn("run failed");
+        return NAUTILITE_RUNTIME_ERROR;
+    }
 
     return 0;
 }

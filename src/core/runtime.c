@@ -5,13 +5,16 @@
 #include "internal.h"
 #include <sys/wait.h>
 
-int child_run(const char* path, char* const argv[]);
-int parent_run(const char* path, char* const argv[], int pid);
+// static helper declarations
+static int child_run(const char* path, char* const argv[]);
+static int parent_run(const char* path, char* const argv[], int pid);
 
+
+/*
+ * main library function
+ * takes program names, params
+*/
 int nautilite_run(const char* path, char* const argv[]) {
-    (void)path;
-    (void)argv;
-
     int pid = create_process();
     switch(pid) {
         case -1:
@@ -23,13 +26,18 @@ int nautilite_run(const char* path, char* const argv[]) {
     }
 }
 
-int child_run(const char* path, char* const argv[]) {
-    execve(path, argv, NULL);
-    perror("execve");
+static int child_run(const char* path, char* const argv[]) {
+    exec_program(path, argv, NULL);
+    return -1;
 }
 
-int parent_run(const char* path, char* const argv[], int pid) {
+static int parent_run(const char* path, char* const argv[], int pid) {
     int wstatus;
+
     int res = waitpid(pid, &wstatus, 0);
+    if (res == -1) {
+        return -1;
+    }
+
     return 0;
 }
