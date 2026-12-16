@@ -1,13 +1,12 @@
 #include <err.h>
 #include <errno.h>
-#include <unistd.h>
-#include <nautilite/nautilite.h>
 #include <linux/sched.h>
-#include <sys/syscall.h>
-#include <unistd.h>
+#include <nautilite/nautilite.h>
 #include <signal.h>
 #include <stdbool.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include "internal.h"
 
@@ -16,17 +15,15 @@
  * -1 on error,
  * 0 in child process,
  * pid of child in the parent process
-*/
+ */
 pid_t create_process() {
-    struct clone_args args = {
-        .exit_signal = SIGCHLD
-    };
+    struct clone_args args = {.exit_signal = SIGCHLD};
     const long res = syscall(SYS_clone3, &args, sizeof(args));
 
     return (pid_t)res;
 }
 
-int wait_process(pid_t pid, int *status) {
+int wait_process(pid_t pid, int* status) {
     while (true) {
         const pid_t res = waitpid(pid, status, 0);
         if (res == -1) {

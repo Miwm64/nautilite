@@ -1,10 +1,7 @@
 #ifndef NAUTILITE_H
 #define NAUTILITE_H
 
-enum termination_type {
-    TERMINATION_EXITED,
-    TERMINATION_SIGNALED
-};
+enum termination_type { TERMINATION_EXITED, TERMINATION_SIGNALED };
 
 struct nautilite_result {
     enum termination_type type;

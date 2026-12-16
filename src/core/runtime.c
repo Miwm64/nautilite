@@ -1,10 +1,10 @@
-#include <errno.h>
-#include <stdio.h>
-#include <unistd.h>
-#include <nautilite/nautilite.h>
 #include "internal.h"
-#include <sys/wait.h>
 #include <err.h>
+#include <errno.h>
+#include <nautilite/nautilite.h>
+#include <stdio.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 // static helper declarations
 static _Noreturn void child_run(const char* path, char* const argv[]);
@@ -13,16 +13,16 @@ static int parent_run(pid_t pid, struct nautilite_result* result);
 /*
  * main library function
  * takes program names, params
-*/
+ */
 int nautilite_run(const char* path, char* const argv[], struct nautilite_result* result) {
     const pid_t pid = create_process();
-    switch(pid) {
-        case -1:
-            return -1;
-        case 0:
-            child_run(path, argv);
-        default:
-            return parent_run(pid, result);
+    switch (pid) {
+    case -1:
+        return -1;
+    case 0:
+        child_run(path, argv);
+    default:
+        return parent_run(pid, result);
     }
 }
 

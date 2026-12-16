@@ -1,8 +1,8 @@
+#include "nautilite/nautilite.h"
+#include <err.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <err.h>
-#include "nautilite/nautilite.h"
 
 enum nautilite_exit_code {
     NAUTILITE_USAGE = 2,
@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
 
     struct nautilite_result result;
 
-    int res = nautilite_run(argv[1], argv+1, &result);
+    int res = nautilite_run(argv[1], argv + 1, &result);
     if (res == -1) {
         warn("run failed");
         return NAUTILITE_RUNTIME_ERROR;
