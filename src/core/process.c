@@ -17,7 +17,7 @@
  * 0 in child process,
  * pid of child in the parent process
 */
-long create_process() {
+pid_t create_process() {
     struct clone_args args = {
         .exit_signal = SIGCHLD
     };
