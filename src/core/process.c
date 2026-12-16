@@ -5,6 +5,8 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <signal.h>
+#include <stdbool.h>
+#include <sys/wait.h>
 
 
 /* create process
@@ -26,4 +28,17 @@ static long create_process() {
 static void exec_program(const char *path, char *const argv[], char *const envp[]) {
     execve(path, argv, envp);
     return;
+}
+1
+static int wait_process(pid_t pid, int *status) {
+    while (true) {
+        int res = waitpid(pid, status, 0);
+        if (res == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return -1;
+        }
+        return 0;
+    }
 }

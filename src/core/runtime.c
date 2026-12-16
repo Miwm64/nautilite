@@ -32,12 +32,8 @@ static int child_run(const char* path, char* const argv[]) {
 }
 
 static int parent_run(const char* path, char* const argv[], int pid) {
-    int wstatus;
+    int status;
+    int res = wait_process(pid, &status);
 
-    int res = waitpid(pid, &wstatus, 0);
-    if (res == -1) {
-        return -1;
-    }
-
-    return 0;
+    return res;
 }
