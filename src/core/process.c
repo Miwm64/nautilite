@@ -1,11 +1,30 @@
 #include <errno.h>
-#include <nautilite/nautilite.h>
+#include <linux/sched.h>
+#include <signal.h>
+#include <stdbool.h>
+#include <sys/syscall.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "internal.h"
 
 
-int nautilite_run(const char* path, char* const argv[]) {
-    (void)path;
-    (void)argv;
+pid_t create_process(void) {
+    struct clone_args args = {.exit_signal = SIGCHLD};
+    const long res = syscall(SYS_clone3, &args, sizeof(args));
 
-    errno = ENOSYS;
-    return -1;
+    return (pid_t)res;
+}
+
+int wait_process(pid_t pid, int* status) {
+    while (true) {
+        const pid_t res = waitpid(pid, status, 0);
+        if (res == -1) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return -1;
+        }
+        return 0;
+    }
 }
