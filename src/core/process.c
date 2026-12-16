@@ -1,3 +1,4 @@
+#include <err.h>
 #include <errno.h>
 #include <unistd.h>
 #include <nautilite/nautilite.h>
@@ -23,12 +24,6 @@ long create_process() {
     const long res = syscall(SYS_clone3, &args, sizeof(args));
 
     return (pid_t)res;
-}
-
-// calls execve
-void exec_program(const char *path, char *const argv[], char *const envp[]) {
-    execve(path, argv, envp);
-    return;
 }
 
 int wait_process(pid_t pid, int *status) {

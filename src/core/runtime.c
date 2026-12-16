@@ -6,7 +6,7 @@
 #include <sys/wait.h>
 
 // static helper declarations
-static int child_run(const char* path, char* const argv[]);
+static _Noreturn void child_run(const char* path, char* const argv[]);
 static int parent_run(pid_t pid, struct nautilite_result* result);
 
 /*
@@ -19,15 +19,18 @@ int nautilite_run(const char* path, char* const argv[], struct nautilite_result*
         case -1:
             return -1;
         case 0:
-            return child_run(path, argv);
+            child_run(path, argv);
         default:
             return parent_run(pid, result);
     }
 }
 
-static int child_run(const char* path, char* const argv[]) {
-    exec_program(path, argv, NULL);
-    return -1;
+static _Noreturn void child_run(const char* path, char* const argv[]) {
+    execve(path, argv, NULL);
+
+    const int err = errno;
+    warn("execve failed");
+    _exit(err == ENOENT ? 127 : 126);
 }
 
 static int parent_run(pid_t pid, struct nautilite_result* result) {
