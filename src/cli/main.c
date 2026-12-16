@@ -1,6 +1,7 @@
 #include <err.h>
 #include <stdio.h>
-#include "nautilite/nautilite.h"
+
+#include <nautilite/nautilite.h>
 
 enum nautilite_exit_code {
     NAUTILITE_USAGE = 2,
@@ -12,7 +13,7 @@ enum nautilite_exit_code {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        fprintf(stderr, "Usage: nautilite <program> [args...]");
+        (void)fprintf(stderr, "Usage: nautilite <program> [args...]\n");
         return NAUTILITE_USAGE;
     }
 

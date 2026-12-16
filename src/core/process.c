@@ -1,16 +1,15 @@
-#include <err.h>
 #include <errno.h>
+#include <linux/sched.h>
 #include <signal.h>
 #include <stdbool.h>
-#include <unistd.h>
-#include <linux/sched.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 #include "internal.h"
 
 
-pid_t create_process() {
+pid_t create_process(void) {
     struct clone_args args = {.exit_signal = SIGCHLD};
     const long res = syscall(SYS_clone3, &args, sizeof(args));
 

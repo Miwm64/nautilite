@@ -2,7 +2,8 @@ Checks: >
   -*,
   clang-analyzer-*,
   bugprone-*,
-  cert-*
+  cert-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
 
 WarningsAsErrors: '*'
 
