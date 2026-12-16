@@ -25,6 +25,7 @@ int main(int argc, char** argv) {
     }
 
     if (result.type == TERMINATION_SIGNALED) {
+        // Follow the shell convention for signal termination.
         return result.value + 128;
     }
     return result.value;

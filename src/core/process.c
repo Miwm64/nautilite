@@ -9,12 +9,7 @@
 
 #include "internal.h"
 
-/* create process
- * returns:
- * -1 on error,
- * 0 in child process,
- * pid of child in the parent process
- */
+
 pid_t create_process() {
     struct clone_args args = {.exit_signal = SIGCHLD};
     const long res = syscall(SYS_clone3, &args, sizeof(args));

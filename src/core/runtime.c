@@ -6,14 +6,10 @@
 #include <sys/wait.h>
 #include "internal.h"
 
-// static helper declarations
 static _Noreturn void child_run(const char* path, char* const argv[]);
 static int parent_run(pid_t pid, struct nautilite_result* result);
 
-/*
- * main library function
- * takes program names, params
- */
+
 int nautilite_run(const char* path, char* const argv[], struct nautilite_result* result) {
     const pid_t pid = create_process();
     switch (pid) {
@@ -31,6 +27,8 @@ static _Noreturn void child_run(const char* path, char* const argv[]) {
 
     const int err = errno;
     warn("execve failed");
+
+    // Avoid flushing inherited stdio buffers and running parent exit handlers.
     _exit(err == ENOENT ? 127 : 126);
 }
 
