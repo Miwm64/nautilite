@@ -13,7 +13,7 @@ file(WRITE "${fixtures}/invalid_format" "exit 0\n")
 file(CHMOD "${fixtures}/invalid_format" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
 
 foreach(case IN ITEMS
-        exit_zero exit_one exit_42 exit_255 sigterm sigkill
+        exit_zero exit_one exit_42 exit_126 exit_127 exit_255 sigterm sigkill
         missing non_executable directory invalid_format
         multiple_args spaced_arg empty_arg)
     add_test(NAME process.${case} COMMAND test_process ${case} $<TARGET_FILE:check_args>
