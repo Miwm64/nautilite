@@ -53,6 +53,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libcmocka-dev
       - run: make test CC=${{ matrix.compiler }} BUILD_TYPE=${{ matrix.build_type }} WARNINGS_AS_ERRORS=ON
+        env:
+          CTEST_ARGS: --output-junit ${{ runner.temp }}/results.xml
+      - name: Summarize component tests
+        if: ${{ !cancelled() }}
+        run: python3 .github/test_summary.py "$RUNNER_TEMP/results.xml" >> "$GITHUB_STEP_SUMMARY"
 
   sanitizers:
     name: Sanitizers (clang-18, Debug)
@@ -64,3 +69,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libcmocka-dev libclang-rt-18-dev
       - run: make test-sanitize CC=clang-18 BUILD_TYPE=Debug WARNINGS_AS_ERRORS=ON
+        env:
+          CTEST_ARGS: --output-junit ${{ runner.temp }}/results.xml
+      - name: Summarize component tests
+        if: ${{ !cancelled() }}
+        run: python3 .github/test_summary.py "$RUNNER_TEMP/results.xml" >> "$GITHUB_STEP_SUMMARY"

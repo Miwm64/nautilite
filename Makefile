@@ -34,14 +34,14 @@ test-build:
 	$(call cmake_build,$(TEST_DIR),-DBUILD_TESTING=ON -DENABLE_SANITIZERS=OFF)
 
 test: test-build
-	ctest --test-dir $(TEST_DIR) --output-on-failure --no-tests=error
+	ctest --test-dir $(TEST_DIR) --output-on-failure --no-tests=error $(CTEST_ARGS)
 
 test-smoke: test-build
-	ctest --test-dir $(TEST_DIR) --output-on-failure --no-tests=error -L smoke
+	ctest --test-dir $(TEST_DIR) --output-on-failure --no-tests=error -L smoke $(CTEST_ARGS)
 
 test-sanitize:
 	$(call cmake_build,$(SANITIZE_DIR),-DBUILD_TESTING=ON -DENABLE_SANITIZERS=ON)
-	ctest --test-dir $(SANITIZE_DIR) --output-on-failure --no-tests=error
+	ctest --test-dir $(SANITIZE_DIR) --output-on-failure --no-tests=error $(CTEST_ARGS)
 
 clean:
 	cmake -E rm -rf build
