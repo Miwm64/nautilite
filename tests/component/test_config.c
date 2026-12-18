@@ -1,4 +1,3 @@
-#include <cmocka.h>
 #include <limits.h>
 #include <setjmp.h>
 #include <stdarg.h>
@@ -9,6 +8,7 @@
 #include <unistd.h>
 
 #include "config.h"
+#include <cmocka.h>
 
 static int load(const char* text, struct nautilite_config* config) {
     char path[] = "config.XXXXXX";
