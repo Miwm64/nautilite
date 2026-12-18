@@ -10,7 +10,7 @@
 #include <nautilite/nautilite.h>
 
 static _Noreturn void child_run(const char* path, char* const argv[], int pipe_write_fd);
-static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd);
+static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
 
 
 int nautilite_run(const char* path, char* const argv[], struct nautilite_result* result) {
@@ -50,11 +50,36 @@ static _Noreturn void child_run(const char* path, char* const argv[], int pipe_w
     _exit(EXIT_FAILURE);
 }
 
-static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd) {
+static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd) {
+    int child_errno;
+    ssize_t bytes_read;
+
+    // read() can be interrupted by a signal, hence the while loop
+    while ((bytes_read = read(pipe_read_fd, &child_errno, sizeof(child_errno))) == -1 && errno == EINTR) {}
+
+    const int read_errno = errno;
+    close(pipe_read_fd);
+
     int status;
     const int res = wait_process(pid, &status);
     if (res == -1) {
         return res;
+    }
+
+    // error propagation
+    if (bytes_read == -1) {
+        errno = read_errno;
+        return -1;
+    }
+
+    if (bytes_read == sizeof(child_errno)) {
+        errno = child_errno;
+        return -1;
+    }
+
+    if (bytes_read != 0) {
+        errno = EIO;
+        return -1;
     }
 
     if (WIFEXITED(status)) {
