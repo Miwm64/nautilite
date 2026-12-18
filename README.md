@@ -53,6 +53,16 @@ make run CC=clang BUILD_TYPE=Release ARGS="/bin/echo hello"
 | `WARNINGS_AS_ERRORS` | Treat warnings as errors | `ON`, `OFF` |
 | `ARGS` | Arguments passed to Nautilite | Any valid arguments |
 
+## Testing
+
+Tests require cmocka.
+
+```bash
+make test           # All component tests
+make test-smoke     # Smoke tests only
+make test-sanitize  # All tests with ASan, LSan and UBSan
+```
+
 ## Development
 
 | Command | Description |
