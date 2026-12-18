@@ -23,3 +23,8 @@ endforeach()
 
 set_tests_properties(process.exit_zero process.exit_one process.sigterm process.missing
                      PROPERTIES LABELS smoke)
+
+add_executable(test_config component/test_config.c)
+target_link_libraries(test_config PRIVATE nautilite_config cmocka::cmocka)
+add_test(NAME config.load COMMAND test_config WORKING_DIRECTORY "${fixtures}")
+set_tests_properties(config.load PROPERTIES TIMEOUT 5)

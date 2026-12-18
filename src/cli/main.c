@@ -1,7 +1,9 @@
 #include <err.h>
 #include <errno.h>
+#include <getopt.h>
 #include <stdio.h>
 
+#include "config.h"
 #include <nautilite/nautilite.h>
 
 enum nautilite_exit_code {
@@ -31,16 +33,58 @@ static int error_exit_code(int error) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2) {
-        (void)fprintf(stderr, "Usage: nautilite <program> [args...]\n");
+    static const struct option options[] = {
+        {"help", no_argument, NULL, 'h'},
+        {"config", required_argument, NULL, 'c'},
+        {0},
+    };
+    const char* path = NULL;
+    int opt;
+    opterr = 0;
+    while ((opt = getopt_long(argc, argv, "+:hc:", options, NULL)) != -1) {
+        switch (opt) {
+        case 'h':
+            (void)puts("Usage: nautilite [options] [--] PROGRAM [ARG...]\n"
+                       "\n  -h, --help         Show help\n"
+                       "  -c, --config FILE  Load TOML settings");
+            return 0;
+        case 'c':
+            if (path || !*optarg) {
+                warnx("%s", path ? "duplicate config option" : "empty config path");
+                return NAUTILITE_USAGE;
+            }
+            path = optarg;
+            break;
+        case ':':
+            warnx("option '%s' requires an argument", argv[optind - 1]);
+            return NAUTILITE_USAGE;
+        default:
+            warnx("unknown option '%s'", argv[optind - 1]);
+            return NAUTILITE_USAGE;
+        }
+    }
+
+    char** command = argv + optind;
+    if (!command[0] || !*command[0]) {
+        warnx("missing program");
+        return NAUTILITE_USAGE;
+    }
+
+    struct nautilite_config config = {0};
+    if (path && load_config(path, &config) == -1) {
+        return NAUTILITE_USAGE;
+    }
+    const char* unsupported = unsupported_setting(&config);
+    if (unsupported) {
+        warnx("%s: unsupported setting '%s'", path, unsupported);
         return NAUTILITE_USAGE;
     }
 
     struct nautilite_result result;
 
-    if (nautilite_run(argv[1], argv + 1, &result) == -1) {
+    if (nautilite_run(command[0], command, &result) == -1) {
         const int code = error_exit_code(errno);
-        warn("cannot run %s", argv[1]);
+        warn("cannot run %s", command[0]);
         return code;
     }
 

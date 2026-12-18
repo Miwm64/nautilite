@@ -19,7 +19,7 @@ SortIncludes: CaseSensitive
 IncludeBlocks: Regroup
 
 IncludeCategories:
-  - Regex: '^<nautilite/'
+  - Regex: '^<(nautilite/|cmocka[.]h>)'
     Priority: -1
   - Regex: '^<'
     Priority: -2
