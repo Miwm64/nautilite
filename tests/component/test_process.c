@@ -10,7 +10,7 @@
 
 struct process_case {
     const char* name;
-    char* argv[4];
+    char* argv[5];
     enum termination_type type;
     int value;
 };
@@ -25,6 +25,10 @@ static void check_process(void** state) {
 }
 
 int main(int argc, char** argv) {
+    if (argc != 3)
+        return 1;
+
+    char* helper = argv[2];
     struct process_case cases[] = {
         {"exit_zero", {"/bin/true"}, TERMINATION_EXITED, 0},
         {"exit_one", {"/bin/false"}, TERMINATION_EXITED, 1},
@@ -32,10 +36,14 @@ int main(int argc, char** argv) {
         {"exit_255", {"/bin/sh", "-c", "exit 255"}, TERMINATION_EXITED, 255},
         {"sigterm", {"/bin/sh", "-c", "kill -TERM $$"}, TERMINATION_SIGNALED, SIGTERM},
         {"sigkill", {"/bin/sh", "-c", "kill -KILL $$"}, TERMINATION_SIGNALED, SIGKILL},
+        {"missing", {"./missing"}, TERMINATION_EXITED, 127},
+        {"non_executable", {"./non_executable"}, TERMINATION_EXITED, 126},
+        {"directory", {"."}, TERMINATION_EXITED, 126},
+        {"invalid_format", {"./invalid_format"}, TERMINATION_EXITED, 126},
+        {"multiple_args", {helper, "multiple", "first", "second"}, TERMINATION_EXITED, 0},
+        {"spaced_arg", {helper, "spaces", "two words"}, TERMINATION_EXITED, 0},
+        {"empty_arg", {helper, "empty", ""}, TERMINATION_EXITED, 0},
     };
-
-    if (argc != 2)
-        return 1;
 
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         if (strcmp(argv[1], cases[i].name) == 0) {

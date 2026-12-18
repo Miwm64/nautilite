@@ -1,11 +1,25 @@
 find_package(cmocka REQUIRED)
 
+add_executable(check_args component/check_args.c)
 add_executable(test_process component/test_process.c)
 target_link_libraries(test_process PRIVATE nautilite::core cmocka::cmocka)
+add_dependencies(test_process check_args)
 
-foreach(case IN ITEMS exit_zero exit_one exit_42 exit_255 sigterm sigkill)
-    add_test(NAME process.${case} COMMAND test_process ${case})
+set(fixtures "${CMAKE_CURRENT_BINARY_DIR}/fixtures")
+file(MAKE_DIRECTORY "${fixtures}")
+file(WRITE "${fixtures}/non_executable" "#!/bin/sh\nexit 0\n")
+file(CHMOD "${fixtures}/non_executable" PERMISSIONS OWNER_READ OWNER_WRITE)
+file(WRITE "${fixtures}/invalid_format" "exit 0\n")
+file(CHMOD "${fixtures}/invalid_format" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
+
+foreach(case IN ITEMS
+        exit_zero exit_one exit_42 exit_255 sigterm sigkill
+        missing non_executable directory invalid_format
+        multiple_args spaced_arg empty_arg)
+    add_test(NAME process.${case} COMMAND test_process ${case} $<TARGET_FILE:check_args>
+             WORKING_DIRECTORY "${fixtures}")
     set_tests_properties(process.${case} PROPERTIES TIMEOUT 5)
 endforeach()
 
-set_tests_properties(process.exit_zero process.exit_one process.sigterm PROPERTIES LABELS smoke)
+set_tests_properties(process.exit_zero process.exit_one process.sigterm process.missing
+                     PROPERTIES LABELS smoke)
