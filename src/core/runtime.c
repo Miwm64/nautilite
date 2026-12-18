@@ -60,10 +60,10 @@ static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe
     const int read_errno = errno;
     close(pipe_read_fd);
 
+    // Reap the child even if reading its error failed.
     int status;
-    const int res = wait_process(pid, &status);
-    if (res == -1) {
-        return res;
+    if (wait_process(pid, &status) == -1) {
+        return -1;
     }
 
     // error propagation
