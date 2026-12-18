@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -13,13 +14,23 @@ struct process_case {
     char* argv[5];
     enum termination_type type;
     int value;
+    int expected_errno;
 };
 
 static void check_process(void** state) {
     const struct process_case* test = *state;
     struct nautilite_result result;
 
-    assert_int_equal(nautilite_run(test->argv[0], test->argv, &result), 0);
+    errno = 0;
+    const int rc = nautilite_run(test->argv[0], test->argv, &result);
+    const int saved_errno = errno;
+    if (test->expected_errno) {
+        assert_int_equal(rc, -1);
+        assert_int_equal(saved_errno, test->expected_errno);
+        return;
+    }
+
+    assert_int_equal(rc, 0);
     assert_int_equal(result.type, test->type);
     assert_int_equal(result.value, test->value);
 }
@@ -30,19 +41,21 @@ int main(int argc, char** argv) {
 
     char* helper = argv[2];
     struct process_case cases[] = {
-        {"exit_zero", {"/bin/true"}, TERMINATION_EXITED, 0},
-        {"exit_one", {"/bin/false"}, TERMINATION_EXITED, 1},
-        {"exit_42", {"/bin/sh", "-c", "exit 42"}, TERMINATION_EXITED, 42},
-        {"exit_255", {"/bin/sh", "-c", "exit 255"}, TERMINATION_EXITED, 255},
-        {"sigterm", {"/bin/sh", "-c", "kill -TERM $$"}, TERMINATION_SIGNALED, SIGTERM},
-        {"sigkill", {"/bin/sh", "-c", "kill -KILL $$"}, TERMINATION_SIGNALED, SIGKILL},
-        {"missing", {"./missing"}, TERMINATION_EXITED, 127},
-        {"non_executable", {"./non_executable"}, TERMINATION_EXITED, 126},
-        {"directory", {"."}, TERMINATION_EXITED, 126},
-        {"invalid_format", {"./invalid_format"}, TERMINATION_EXITED, 126},
-        {"multiple_args", {helper, "multiple", "first", "second"}, TERMINATION_EXITED, 0},
-        {"spaced_arg", {helper, "spaces", "two words"}, TERMINATION_EXITED, 0},
-        {"empty_arg", {helper, "empty", ""}, TERMINATION_EXITED, 0},
+        {"exit_zero", {"/bin/true"}, TERMINATION_EXITED, 0, 0},
+        {"exit_one", {"/bin/false"}, TERMINATION_EXITED, 1, 0},
+        {"exit_42", {"/bin/sh", "-c", "exit 42"}, TERMINATION_EXITED, 42, 0},
+        {"exit_126", {"/bin/sh", "-c", "exit 126"}, TERMINATION_EXITED, 126, 0},
+        {"exit_127", {"/bin/sh", "-c", "exit 127"}, TERMINATION_EXITED, 127, 0},
+        {"exit_255", {"/bin/sh", "-c", "exit 255"}, TERMINATION_EXITED, 255, 0},
+        {"sigterm", {"/bin/sh", "-c", "kill -TERM $$"}, TERMINATION_SIGNALED, SIGTERM, 0},
+        {"sigkill", {"/bin/sh", "-c", "kill -KILL $$"}, TERMINATION_SIGNALED, SIGKILL, 0},
+        {"missing", {"./missing"}, .expected_errno = ENOENT},
+        {"non_executable", {"./non_executable"}, .expected_errno = EACCES},
+        {"directory", {"."}, .expected_errno = EACCES},
+        {"invalid_format", {"./invalid_format"}, .expected_errno = ENOEXEC},
+        {"multiple_args", {helper, "multiple", "first", "second"}, TERMINATION_EXITED, 0, 0},
+        {"spaced_arg", {helper, "spaces", "two words"}, TERMINATION_EXITED, 0, 0},
+        {"empty_arg", {helper, "empty", ""}, TERMINATION_EXITED, 0, 0},
     };
 
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {

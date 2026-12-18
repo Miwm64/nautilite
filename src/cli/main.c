@@ -1,4 +1,5 @@
 #include <err.h>
+#include <errno.h>
 #include <stdio.h>
 
 #include <nautilite/nautilite.h>
@@ -11,6 +12,24 @@ enum nautilite_exit_code {
 };
 
 
+static int error_exit_code(int error) {
+    switch (error) {
+    case ENOENT:
+    case ENOTDIR:
+        return NAUTILITE_NOT_FOUND;
+    case EACCES:
+    case ENOEXEC:
+    case EISDIR:
+    case ETXTBSY:
+    case ELOOP:
+    case ENAMETOOLONG:
+    case E2BIG:
+        return NAUTILITE_CANNOT_EXEC;
+    default:
+        return NAUTILITE_RUNTIME_ERROR;
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         (void)fprintf(stderr, "Usage: nautilite <program> [args...]\n");
@@ -19,10 +38,10 @@ int main(int argc, char** argv) {
 
     struct nautilite_result result;
 
-    int res = nautilite_run(argv[1], argv + 1, &result);
-    if (res == -1) {
-        warn("run failed");
-        return NAUTILITE_RUNTIME_ERROR;
+    if (nautilite_run(argv[1], argv + 1, &result) == -1) {
+        const int code = error_exit_code(errno);
+        warn("cannot run %s", argv[1]);
+        return code;
     }
 
     if (result.type == TERMINATION_SIGNALED) {

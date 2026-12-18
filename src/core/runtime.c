@@ -1,43 +1,86 @@
-#include <err.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #include "internal.h"
 #include <nautilite/nautilite.h>
 
-static _Noreturn void child_run(const char* path, char* const argv[]);
-static int parent_run(pid_t pid, struct nautilite_result* result);
+static _Noreturn void child_run(const char* path, char* const argv[], int pipe_write_fd);
+static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
 
 
 int nautilite_run(const char* path, char* const argv[], struct nautilite_result* result) {
-    const pid_t pid = create_process();
-
-    switch (pid) {
-    case -1:
+    int pipefd[2];
+    if (pipe2(pipefd, O_CLOEXEC) == -1) {
         return -1;
-    case 0:
-        child_run(path, argv);
-    default:
-        return parent_run(pid, result);
+    }
+
+    const pid_t pid = create_process();
+    switch (pid) {
+    case -1: {
+        const int saved_errno = errno;
+        close(pipefd[1]);
+        close(pipefd[0]);
+        errno = saved_errno;
+        return -1;
+    }
+    case 0: {
+        close(pipefd[0]);
+        child_run(path, argv, pipefd[1]);
+    }
+    default: {
+        close(pipefd[1]);
+        return parent_run(pid, result, pipefd[0]);
+    }
     }
 }
 
-static _Noreturn void child_run(const char* path, char* const argv[]) {
+static _Noreturn void child_run(const char* path, char* const argv[], int pipe_write_fd) {
     execve(path, argv, NULL);
 
     const int err = errno;
-    warn("execve failed");
+    // write() can be interrupted by a signal, hence the while loop
+    while (write(pipe_write_fd, &err, sizeof(err)) == -1 && errno == EINTR) {
+    }
 
     // Avoid flushing inherited stdio buffers and running parent exit handlers.
-    _exit(err == ENOENT ? 127 : 126);
+    _exit(EXIT_FAILURE);
 }
 
-static int parent_run(pid_t pid, struct nautilite_result* result) {
+static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd) {
+    int child_errno;
+    ssize_t bytes_read;
+
+    // read() can be interrupted by a signal, hence the while loop
+    while ((bytes_read = read(pipe_read_fd, &child_errno, sizeof(child_errno))) == -1 &&
+           errno == EINTR) {
+    }
+
+    const int read_errno = errno;
+    close(pipe_read_fd);
+
+    // Reap the child even if reading its error failed.
     int status;
-    const int res = wait_process(pid, &status);
-    if (res == -1) {
-        return res;
+    if (wait_process(pid, &status) == -1) {
+        return -1;
+    }
+
+    // error propagation
+    if (bytes_read == -1) {
+        errno = read_errno;
+        return -1;
+    }
+
+    if (bytes_read == sizeof(child_errno)) {
+        errno = child_errno;
+        return -1;
+    }
+
+    if (bytes_read != 0) {
+        errno = EIO;
+        return -1;
     }
 
     if (WIFEXITED(status)) {

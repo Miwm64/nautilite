@@ -15,9 +15,10 @@ struct nautilite_result {
  *
  * @param path   Path to the executable.
  * @param argv   Argument vector, including argv[0].
- * @param result Receives the child's termination information.
+ * @param result Receives the exit code or signal number only on success.
  *
  * @return 0 on successful supervision, -1 on failure with errno set.
+ *         If execve fails, errno contains the error reported by the child.
  *         A nonzero child exit status is not a failure.
  */
 int nautilite_run(const char* path, char* const argv[], struct nautilite_result* result);
