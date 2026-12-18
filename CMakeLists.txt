@@ -25,3 +25,10 @@ add_executable(nautilite
 )
 
 target_link_libraries(nautilite PRIVATE nautilite::core)
+
+option(BUILD_TESTING "Build tests" OFF)
+include(CTest)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
