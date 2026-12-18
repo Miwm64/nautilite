@@ -5,6 +5,17 @@ project(nautilite LANGUAGES C)
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+option(ENABLE_SANITIZERS "Enable sanitizers" OFF)
+if(ENABLE_SANITIZERS)
+    if(NOT CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang)$")
+        message(FATAL_ERROR "ENABLE_SANITIZERS requires GCC or Clang")
+    endif()
+
+    set(sanitizers -fsanitize=address,leak,undefined)
+    add_compile_options(${sanitizers} -fno-omit-frame-pointer -fno-sanitize-recover=all)
+    add_link_options(${sanitizers})
+endif()
+
 add_library(nautilite_core STATIC
     src/core/runtime.c
     src/core/process.c
