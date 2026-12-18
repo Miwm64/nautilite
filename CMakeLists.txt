@@ -33,6 +33,11 @@ set_target_properties(nautilite_core PROPERTIES
     OUTPUT_NAME nautilite
 )
 
+# https://github.com/cktan/tomlc17 at 93f6a3eedeaeba594cd6b8831222e1e036823142
+add_library(tomlc17 STATIC third_party/tomlc17/tomlc17.c)
+target_include_directories(tomlc17 PUBLIC third_party/tomlc17)
+set_target_properties(tomlc17 PROPERTIES C_CLANG_TIDY "")
+
 add_executable(nautilite
     src/cli/main.c
 )
