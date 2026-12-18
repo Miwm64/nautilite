@@ -1,8 +1,8 @@
 #define _GNU_SOURCE
 
-#include <err.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -22,7 +22,7 @@ int nautilite_run(const char* path, char* const argv[], struct nautilite_result*
     const pid_t pid = create_process();
     switch (pid) {
     case -1: {
-        int saved_errno = errno;
+        const int saved_errno = errno;
         close(pipefd[1]);
         close(pipefd[0]);
         errno = saved_errno;
@@ -43,10 +43,11 @@ static _Noreturn void child_run(const char* path, char* const argv[], int pipe_w
     execve(path, argv, NULL);
 
     const int err = errno;
-    warn("execve failed");
+    // write() can be interrupted by a signal, hence the while loop
+    while (write(pipe_write_fd, &err, sizeof(err)) == -1 && errno == EINTR) {}
 
     // Avoid flushing inherited stdio buffers and running parent exit handlers.
-    _exit(err == ENOENT ? 127 : 126);
+    _exit(EXIT_FAILURE);
 }
 
 static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd) {
