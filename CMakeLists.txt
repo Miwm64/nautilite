@@ -38,6 +38,10 @@ add_library(tomlc17 STATIC third_party/tomlc17/tomlc17.c)
 target_include_directories(tomlc17 PUBLIC third_party/tomlc17)
 set_target_properties(tomlc17 PROPERTIES C_CLANG_TIDY "")
 
+add_library(nautilite_config STATIC src/cli/config.c)
+target_include_directories(nautilite_config PUBLIC src/cli)
+target_link_libraries(nautilite_config PRIVATE tomlc17)
+
 add_executable(nautilite
     src/cli/main.c
 )
