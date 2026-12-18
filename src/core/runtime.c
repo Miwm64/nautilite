@@ -1,5 +1,3 @@
-#define _GNU_SOURCE
-
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -44,7 +42,8 @@ static _Noreturn void child_run(const char* path, char* const argv[], int pipe_w
 
     const int err = errno;
     // write() can be interrupted by a signal, hence the while loop
-    while (write(pipe_write_fd, &err, sizeof(err)) == -1 && errno == EINTR) {}
+    while (write(pipe_write_fd, &err, sizeof(err)) == -1 && errno == EINTR) {
+    }
 
     // Avoid flushing inherited stdio buffers and running parent exit handlers.
     _exit(EXIT_FAILURE);
@@ -55,7 +54,9 @@ static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe
     ssize_t bytes_read;
 
     // read() can be interrupted by a signal, hence the while loop
-    while ((bytes_read = read(pipe_read_fd, &child_errno, sizeof(child_errno))) == -1 && errno == EINTR) {}
+    while ((bytes_read = read(pipe_read_fd, &child_errno, sizeof(child_errno))) == -1 &&
+           errno == EINTR) {
+    }
 
     const int read_errno = errno;
     close(pipe_read_fd);
