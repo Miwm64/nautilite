@@ -46,7 +46,7 @@ add_executable(nautilite
     src/cli/main.c
 )
 
-target_link_libraries(nautilite PRIVATE nautilite::core)
+target_link_libraries(nautilite PRIVATE nautilite::core nautilite_config)
 
 option(BUILD_TESTING "Build tests" OFF)
 include(CTest)
