@@ -19,6 +19,8 @@ struct nautilite_config {
         int cpu_percent;
     } limits;
     struct nautilite_filesystem* filesystem;
+    struct nautilite_security security;
+    char** environment;
 };
 
 void free_config(struct nautilite_config* config);

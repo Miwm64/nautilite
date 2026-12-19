@@ -1,6 +1,8 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/mount.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -16,6 +18,14 @@ static int setup_namespaces(const struct nautilite_namespaces* ns);
 static bool has_limits(const struct nautilite_limits* limits);
 
 
+static void runtime_detail(struct nautilite_result* result, const char* operation,
+                           const char* path) {
+    const int error = errno;
+    (void)snprintf(result->detail, sizeof(result->detail), "%s%.*s", operation,
+                   (int)sizeof(result->detail) - 1 - (int)strlen(operation), path);
+    errno = error;
+}
+
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options,
                   struct nautilite_result* result) {
     result->detail[0] = '\0';
@@ -30,11 +40,15 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     int rc = -1;
     struct nautilite_cgroup cg = {.fd = -1};
     if (has_limits(&options->limits)) {
-        if (create_cgroup(&cg) == -1)
+        if (create_cgroup(&cg) == -1) {
+            runtime_detail(result, "create cgroup ", cg.path);
             return -1;
+        }
 
-        if (configure_cgroup(&cg, &options->limits) == -1)
+        if (configure_cgroup(&cg, &options->limits) == -1) {
+            runtime_detail(result, "configure cgroup ", cg.path);
             goto cleanup_cgroup;
+        }
     }
 
     if (options->filesystem && !mkdtemp(root))
@@ -48,6 +62,7 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     const pid_t pid = create_process(&options->namespaces, cg.fd);
     switch (pid) {
     case -1: {
+        runtime_detail(result, "clone3", "");
         const int saved_errno = errno;
         close(pipefd[1]);
         close(pipefd[0]);
@@ -104,16 +119,22 @@ static _Noreturn void child_run(const char* path, char* const argv[],
     struct child_error report = {.stage = NAUTILITE_SETUP, .detail = "make '/' private"};
     if (setup_namespaces(&options->namespaces) == -1 ||
         (options->filesystem &&
-         setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1)) {
+         setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1) ||
+        setup_security(&options->security, &report) == -1) {
         report.error = errno;
         child_fail(pipe_write_fd, report);
     }
 
     // Resolve the original directory inside the new root only.
-    if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative)
-        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
+    if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative) {
+        report.stage = NAUTILITE_EXEC;
+        report.error = errno;
+        (void)snprintf(report.detail, sizeof(report.detail), "chdir '%.*s'",
+                       (int)sizeof(report.detail) - 10, cwd);
+        child_fail(pipe_write_fd, report);
+    }
 
-    execve(path, argv, NULL);
+    execve(path, argv, options->environment);
     child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
 }
 

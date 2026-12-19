@@ -24,6 +24,8 @@ pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd);
 int wait_process(pid_t pid, int* status);
 
 
+int setup_security(const struct nautilite_security* security, struct child_error* report);
+
 int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid,
                      struct child_error* report);
 

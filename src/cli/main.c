@@ -2,6 +2,9 @@
 #include <errno.h>
 #include <getopt.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 #include "config.h"
 #include <nautilite/nautilite.h>
@@ -30,6 +33,14 @@ static int error_exit_code(int error) {
     default:
         return NAUTILITE_RUNTIME_ERROR;
     }
+}
+
+static uint32_t sudo_id(const char* name) {
+    const char* text = getenv(name);
+    if (!text || !*text || strspn(text, "0123456789") != strlen(text))
+        return 0;
+    const unsigned long value = strtoul(text, NULL, 10);
+    return value < UINT32_MAX ? (uint32_t)value : 0;
 }
 
 int main(int argc, char** argv) {
@@ -75,7 +86,21 @@ int main(int argc, char** argv) {
         return NAUTILITE_USAGE;
     }
 
-    struct nautilite_options run_options = {.filesystem = config.filesystem,
+    if (!config.security.set_identity && geteuid() == 0) {
+        config.security.uid = sudo_id("SUDO_UID");
+        config.security.gid = sudo_id("SUDO_GID");
+        if (!config.security.uid || !config.security.gid) {
+            warnx("running as root requires non-root security.uid and security.gid or sudo "
+                  "credentials");
+            free_config(&config);
+            return NAUTILITE_USAGE;
+        }
+        config.security.set_identity = true;
+    }
+
+    struct nautilite_options run_options = {.environment = config.environment,
+                                            .security = config.security,
+                                            .filesystem = config.filesystem,
                                             .namespaces =
                                                 {
                                                     config.namespaces.pid,
@@ -99,7 +124,14 @@ int main(int argc, char** argv) {
         }
         const int code =
             result.failure == NAUTILITE_EXEC ? error_exit_code(errno) : NAUTILITE_RUNTIME_ERROR;
-        warn("cannot run %s", command[0]);
+        if (result.failure == NAUTILITE_EXEC && result.detail[0])
+            warn("cannot run %s: %s", command[0], result.detail);
+        else if (result.failure == NAUTILITE_EXEC)
+            warn("execve '%s'", command[0]);
+        else if (result.detail[0])
+            warn("%s", result.detail);
+        else
+            warn("cannot run %s", command[0]);
         return code;
     }
 
