@@ -22,10 +22,12 @@ static void check_process(void** state) {
     struct nautilite_result result;
 
     errno = 0;
-    const int rc = nautilite_run(test->argv[0], test->argv, &result);
+    const int rc =
+        nautilite_run(test->argv[0], test->argv, &(struct nautilite_options){0}, &result);
     const int saved_errno = errno;
     if (test->expected_errno) {
         assert_int_equal(rc, -1);
+        assert_int_equal(result.failure, NAUTILITE_EXEC);
         assert_int_equal(saved_errno, test->expected_errno);
         return;
     }

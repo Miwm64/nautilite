@@ -45,7 +45,7 @@ static void valid(void** state) {
     assert_true(config.namespaces.mnt);
     assert_int_equal(config.limits.memory_bytes, INT64_MAX);
     assert_int_equal(config.limits.pids_max, INT_MAX);
-    assert_string_equal(unsupported_setting(&config), "namespaces.pid");
+    assert_string_equal(unsupported_setting(&config), "limits.memory_bytes");
     assert_int_equal(load("limits.pids_max=1", &config), 0);
     assert_string_equal(unsupported_setting(&config), "limits.pids_max");
     assert_int_equal(load("limits.memory_bytes=1", &config), 0);

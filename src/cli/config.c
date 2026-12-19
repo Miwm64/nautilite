@@ -92,14 +92,6 @@ done:
 }
 
 const char* unsupported_setting(const struct nautilite_config* config) {
-    if (config->namespaces.pid)
-        return "namespaces.pid";
-    if (config->namespaces.uts)
-        return "namespaces.uts";
-    if (config->namespaces.net)
-        return "namespaces.net";
-    if (config->namespaces.mnt)
-        return "namespaces.mnt";
     if (config->limits.memory_bytes)
         return "limits.memory_bytes";
     if (config->limits.pids_max)
