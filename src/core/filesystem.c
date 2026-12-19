@@ -1,4 +1,6 @@
+#define _GNU_SOURCE
 #include <errno.h>
+#include <fcntl.h>
 #include <string.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -30,6 +32,48 @@ static int make_dirs(const char* path) {
     }
 }
 
+static int bind_dir(int source, int target, uint64_t flags) {
+    int tree = open_tree(source, "", AT_EMPTY_PATH | OPEN_TREE_CLONE | OPEN_TREE_CLOEXEC);
+    if (tree < 0)
+        return -1;
+
+    struct mount_attr attr = {.attr_set = MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV | flags};
+    int rc = mount_setattr(tree, "", AT_EMPTY_PATH, &attr, sizeof(attr));
+    if (rc == 0)
+        rc = move_mount(tree, "", target, "", MOVE_MOUNT_F_EMPTY_PATH | MOVE_MOUNT_T_EMPTY_PATH);
+    int error = errno;
+    close(tree);
+    errno = error;
+    return rc;
+}
+
+static const char* const system_dirs[] = {"/usr", "/bin", "/sbin", "/lib", "/lib64", NULL};
+
+static int mount_system(void) {
+    for (size_t i = 0; system_dirs[i]; ++i) {
+        const char* path = system_dirs[i];
+        char link[PATH_MAX];
+        ssize_t n = readlink(path, link, sizeof(link) - 1);
+        if (n >= 0) {
+            link[n] = '\0';
+            if (symlink(link, path + 1) == -1)
+                return -1;
+            continue;
+        }
+        if (errno == ENOENT && i != 0)
+            continue;
+        if (errno != EINVAL || make_dirs(path) == -1)
+            return -1;
+        int source = open(path, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        int target = open(path + 1, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (source < 0 || target < 0 || bind_dir(source, target, MOUNT_ATTR_RDONLY) == -1)
+            return -1;
+        close(source);
+        close(target);
+    }
+    return 0;
+}
+
 int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
     if (mount("tmpfs", root, "tmpfs", MS_NOSUID | MS_NODEV, "mode=0755") == -1 || chdir(root) == -1)
         return -1;
@@ -38,5 +82,5 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
         if (make_dirs(fs->rules[i].path) == -1)
             return -1;
     }
-    return 0;
+    return mount_system();
 }
