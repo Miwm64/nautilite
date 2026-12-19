@@ -33,6 +33,8 @@ add_executable(test_setup component/test_setup.c)
 target_link_libraries(test_setup PRIVATE nautilite::core)
 target_link_options(test_setup PRIVATE -Wl,--wrap=create_process -Wl,--wrap=mount)
 add_test(NAME process.setup_failure COMMAND test_setup)
+add_test(NAME process.namespace_init COMMAND test_setup init)
+set_tests_properties(process.namespace_init PROPERTIES TIMEOUT 5)
 set_tests_properties(process.setup_failure PROPERTIES TIMEOUT 5)
 
 add_executable(test_cgroup component/test_cgroup.c)

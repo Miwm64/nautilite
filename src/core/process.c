@@ -64,11 +64,13 @@ int begin_supervision(struct supervision* state) {
     return 0;
 }
 
-int wait_process(pid_t pid, int* status, const struct supervision* state) {
+int wait_process(pid_t pid, bool reap_all, int* status, const struct supervision* state) {
     for (;;) {
-        const pid_t done = waitpid(pid, status, WNOHANG);
+        const pid_t done = waitpid(reap_all ? -1 : pid, status, WNOHANG);
         if (done == pid)
             return 0;
+        if (done > 0)
+            continue;
         if (done == -1) {
             if (errno == EINTR)
                 continue;
