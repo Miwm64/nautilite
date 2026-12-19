@@ -20,8 +20,18 @@ case "$3" in
         unshare --map-current-user --keep-caps "$binary" "$probe" "$(id -u)" "$(id -g)" 0 >"$base/status"
         sets+=" Bnd"
         ;;
+    denied)
+        unshare -Ur setpriv --bounding-set=-setpcap /bin/true || exit 77
+        SUDO_UID=1000 SUDO_GID=1001 unshare -Ur setpriv --bounding-set=-setpcap \
+            "$binary" /bin/touch "$base/ran" 2>"$base/error" && exit 1 || test "$?" = 125
+        grep -Fq 'child setup failed: PR_CAPBSET_DROP' "$base/error"
+        test ! -e "$base/ran"
+        exit 0
+        ;;
     identity)
-        unshare -Ur --map-auto true || exit 77
+        # A mapped namespace root may still lack permission to drop capabilities or change IDs.
+        unshare -Ur --map-auto setpriv --bounding-set=-all --clear-groups \
+            --regid=1001 --reuid=1000 /bin/true || exit 77
         chmod 755 "$base"
         cp "$probe" "$base/probe"
         printf "security.uid=1000\nsecurity.gid=1001\n" >"$base/config"
