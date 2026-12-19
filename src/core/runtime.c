@@ -2,15 +2,16 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/wait.h>
+#include <sys/mount.h>
 #include <unistd.h>
 #include <stdlib.h>
 
 #include "internal.h"
 #include <nautilite/nautilite.h>
 
-static _Noreturn void child_run(const char* path, char* const argv[], int pipe_write_fd);
+static _Noreturn void child_run(const char* path, char* const argv[], const struct nautilite_namespaces* ns, int pipe_write_fd);
 static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
-
+static int setup_namespaces(const struct nautilite_namespaces* ns);
 
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options, struct nautilite_result* result) {
     int pipefd[2];
@@ -29,7 +30,7 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     }
     case 0: {
         close(pipefd[0]);
-        child_run(path, argv, pipefd[1]);
+        child_run(path, argv, &options->namespaces ,pipefd[1]);
     }
     default: {
         close(pipefd[1]);
@@ -38,7 +39,11 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     }
 }
 
-static _Noreturn void child_run(const char* path, char* const argv[], int pipe_write_fd) {
+static _Noreturn void child_run(const char* path, char* const argv[], const struct nautilite_namespaces* ns, int pipe_write_fd) {
+    int res = setup_namespaces(ns);
+    if (res == -1) {
+
+    }
     execve(path, argv, NULL);
 
     const int err = errno;
@@ -95,5 +100,16 @@ static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe
         return -1;
     }
 
+    return 0;
+}
+
+
+static int setup_namespaces(const struct nautilite_namespaces* ns) {
+    if (ns->mnt) {
+        if (mount(NULL, "/", NULL,
+                  MS_REC | MS_PRIVATE, NULL) == -1) {
+            return -1;
+        }
+    }
     return 0;
 }
