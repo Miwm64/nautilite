@@ -15,7 +15,7 @@ void free_config(struct nautilite_config* config) {
         for (size_t i = 0; config->environment[i]; ++i) {
             free(config->environment[i]);
         }
-        free(config->environment);
+        free((void*)config->environment);
         config->environment = NULL;
     }
 
@@ -141,7 +141,7 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
     }
 
     if (environment) {
-        config->environment = calloc((size_t)table->u.tab.size + 1, sizeof(char*));
+        config->environment = (char**)calloc((size_t)table->u.tab.size + 1, sizeof(char*));
         if (!config->environment) {
             warn("allocate environment");
             return -1;
@@ -172,13 +172,13 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
                 warn("allocate environment entry");
                 return -1;
             }
-            memcpy(entry, key, key_len);
+            memcpy(entry, key, key_len + 1);
             entry[key_len] = '=';
             memcpy(entry + key_len + 1, value->u.s, value_len + 1);
             config->environment[i] = entry;
         } else if (security) {
             if (value->type != TOML_INT64 || value->u.int64 <= 0 || value->u.int64 >= UINT32_MAX ||
-                (strcmp(key, "uid") && strcmp(key, "gid"))) {
+                (strcmp(key, "uid") != 0 && strcmp(key, "gid") != 0)) {
                 warnx("%s: invalid security.%s (expected non-root uid and gid)", path, key);
                 return -1;
             }

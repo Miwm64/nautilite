@@ -2,6 +2,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/mount.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -20,7 +21,8 @@ static bool has_limits(const struct nautilite_limits* limits);
 static void runtime_detail(struct nautilite_result* result, const char* operation,
                            const char* path) {
     const int error = errno;
-    snprintf(result->detail, sizeof(result->detail), "%s%s", operation, path);
+    (void)snprintf(result->detail, sizeof(result->detail), "%s%.*s", operation,
+                   (int)sizeof(result->detail) - 1 - (int)strlen(operation), path);
     errno = error;
 }
 
@@ -127,8 +129,8 @@ static _Noreturn void child_run(const char* path, char* const argv[],
     if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative) {
         report.stage = NAUTILITE_EXEC;
         report.error = errno;
-        snprintf(report.detail, sizeof(report.detail), "chdir '%.*s'",
-                 (int)sizeof(report.detail) - 10, cwd);
+        (void)snprintf(report.detail, sizeof(report.detail), "chdir '%.*s'",
+                       (int)sizeof(report.detail) - 10, cwd);
         child_fail(pipe_write_fd, report);
     }
 

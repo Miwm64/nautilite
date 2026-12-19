@@ -10,7 +10,7 @@
 
 static int failed(struct child_error* report, const char* operation) {
     const int error = errno;
-    snprintf(report->detail, sizeof(report->detail), "%s", operation);
+    (void)snprintf(report->detail, sizeof(report->detail), "%s", operation);
     errno = error;
     return -1;
 }
