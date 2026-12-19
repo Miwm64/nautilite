@@ -36,7 +36,7 @@ static void defaults(void** state) {
     assert_int_equal(config.security.gid, 456);
     assert_int_equal(config.limits.cpu_percent, 0);
     assert_int_equal(config.limits.pids_max, 0);
-    assert_int_equal(config.limits.memory_bytes, 0);
+    assert_int_equal(config.limits.ram_size_max, 0);
     assert_int_equal(load("namespaces.net = false # disabled", &config), 0);
 }
 
@@ -51,7 +51,7 @@ static void valid(void** state) {
     assert_false(config.namespaces.uts);
     assert_true(config.namespaces.net);
     assert_true(config.namespaces.mnt);
-    assert_int_equal(config.limits.memory_bytes, INT64_MAX);
+    assert_int_equal(config.limits.ram_size_max, INT64_MAX);
     assert_int_equal(config.limits.pids_max, INT_MAX);
     assert_int_equal(load("limits.pids_max=1", &config), 0);
     assert_int_equal(load("limits.memory_bytes=1", &config), 0);

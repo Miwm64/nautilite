@@ -12,6 +12,7 @@ PointerAlignment: Left
 AllowShortFunctionsOnASingleLine: None
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
+InsertBraces: true
 
 MaxEmptyLinesToKeep: 2
 

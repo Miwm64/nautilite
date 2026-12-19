@@ -20,13 +20,15 @@ int read_child_report(int fd, int* status, struct nautilite_result* result) {
     while (used < sizeof(report)) {
         const ssize_t n = read(fd, (char*)&report + used, sizeof(report) - used);
         if (n == -1) {
-            if (errno == EINTR)
+            if (errno == EINTR) {
                 continue;
+            }
             return -1;
         }
         if (n == 0) {
-            if (used == 0)
+            if (used == 0) {
                 return 0;
+            }
             errno = EIO;
             return -1;
         }

@@ -12,8 +12,9 @@
 int create_cgroup(struct nautilite_cgroup* cg) {
     const int length =
         snprintf(cg->path, sizeof(cg->path), "/sys/fs/cgroup/nautilite/container-%d", getpid());
-    if (length < 0)
+    if (length < 0) {
         return -1;
+    }
     if ((size_t)length >= sizeof(cg->path)) {
         errno = ENAMETOOLONG;
         return -1;
@@ -36,15 +37,17 @@ int create_cgroup(struct nautilite_cgroup* cg) {
 enum { VALUE_SIZE = 64 };
 
 static int write_control_file(int dir_fd, const char* name, int length, const char* value) {
-    if (length < 0)
+    if (length < 0) {
         return -1;
+    }
     if (length >= VALUE_SIZE) {
         errno = EOVERFLOW;
         return -1;
     }
     const int fd = openat(dir_fd, name, O_WRONLY | O_CLOEXEC);
-    if (fd == -1)
+    if (fd == -1) {
         return -1;
+    }
 
     const size_t len = (size_t)length;
     ssize_t written;
@@ -91,21 +94,26 @@ int configure_cgroup(const struct nautilite_cgroup* cg, const struct nautilite_l
 }
 
 static int remove_cgroup(const struct nautilite_cgroup* cg) {
-    if (rmdir(cg->path) == 0)
+    if (rmdir(cg->path) == 0) {
         return 0;
-    if (errno != EBUSY)
+    }
+    if (errno != EBUSY) {
         return -1;
+    }
 
     // Descendants may outlive the command without a PID namespace.
-    if (write_control_file(cg->fd, "cgroup.kill", 1, "1") == -1)
+    if (write_control_file(cg->fd, "cgroup.kill", 1, "1") == -1) {
         return -1;
+    }
     const struct timespec delay = {.tv_nsec = 10000000};
     for (int attempt = 0; attempt < 100; ++attempt) {
         nanosleep(&delay, NULL);
-        if (rmdir(cg->path) == 0)
+        if (rmdir(cg->path) == 0) {
             return 0;
-        if (errno != EBUSY)
+        }
+        if (errno != EBUSY) {
             return -1;
+        }
     }
     return -1;
 }

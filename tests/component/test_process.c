@@ -38,8 +38,9 @@ static void check_process(void** state) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 3)
+    if (argc != 3) {
         return 1;
+    }
 
     char* helper = argv[2];
     struct process_case cases[] = {
