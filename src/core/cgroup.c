@@ -34,14 +34,14 @@ int create_cgroup(struct nautilite_cgroup* cg) {
 
 enum { VALUE_SIZE = 64 };
 
-static int write_control_file(int dirfd, const char* name, int length, const char* value) {
+static int write_control_file(int dir_fd, const char* name, int length, const char* value) {
     if (length < 0)
         return -1;
     if (length >= VALUE_SIZE) {
         errno = EOVERFLOW;
         return -1;
     }
-    const int fd = openat(dirfd, name, O_WRONLY | O_CLOEXEC);
+    const int fd = openat(dir_fd, name, O_WRONLY | O_CLOEXEC);
     if (fd == -1)
         return -1;
 
