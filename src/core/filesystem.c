@@ -216,7 +216,11 @@ static int prepare_root(const char* root, const struct nautilite_filesystem* fs,
 
 int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid,
                      struct child_error* report) {
-    if (prepare_root(root, fs, report) == -1)
+    // Sandbox parents must remain traversable after dropping the launcher identity.
+    const mode_t mask = umask(0022);
+    const int rc = prepare_root(root, fs, report);
+    umask(mask);
+    if (rc == -1)
         return -1;
 
     if (pid && (mkdir("proc", 0555) == -1 ||

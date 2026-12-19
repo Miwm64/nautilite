@@ -40,7 +40,12 @@ mkdir "$base/hidden-dir"
 (
     cd "$base/hidden-dir"
     run /bin/sh -c 'test "$PWD" = /'
-    run bin/true && exit 1 || test "$?" = 127
+    run bin/true 2>"$base/error" && exit 1 || test "$?" = 127
+    grep -Fq "chdir '$PWD'" "$base/error"
+)
+(
+    umask 077
+    run /bin/sh -ec 'test "$(stat -c %a "$1")" = 755; test "$(umask)" = 0077' sh "$base"
 )
 cp /proc/self/mountinfo "$base/before"
 for pass in 1 2; do

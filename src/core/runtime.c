@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <sys/mount.h>
 #include <sys/wait.h>
@@ -111,8 +112,13 @@ static _Noreturn void child_run(const char* path, char* const argv[],
     }
 
     // Resolve the original directory inside the new root only.
-    if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative)
-        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
+    if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative) {
+        report.stage = NAUTILITE_EXEC;
+        report.error = errno;
+        snprintf(report.detail, sizeof(report.detail), "chdir '%.*s'",
+                 (int)sizeof(report.detail) - 10, cwd);
+        child_fail(pipe_write_fd, report);
+    }
 
     execve(path, argv, NULL);
     child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});

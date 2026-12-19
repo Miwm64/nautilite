@@ -123,7 +123,12 @@ int main(int argc, char** argv) {
         }
         const int code =
             result.failure == NAUTILITE_EXEC ? error_exit_code(errno) : NAUTILITE_RUNTIME_ERROR;
-        warn("cannot run %s", command[0]);
+        if (result.failure == NAUTILITE_EXEC && result.detail[0])
+            warn("cannot run %s: %s", command[0], result.detail);
+        else if (result.failure == NAUTILITE_EXEC)
+            warn("execve '%s'", command[0]);
+        else
+            warn("cannot run %s", command[0]);
         return code;
     }
 
