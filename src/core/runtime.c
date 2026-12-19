@@ -12,8 +12,9 @@
 
 static _Noreturn void child_run(const char* path, char* const argv[],
                                 const struct nautilite_options* options, const char* root,
-                                int pipe_write_fd);
-static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
+                                int pipe_write_fd, const struct supervision* state);
+static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd,
+                      const struct supervision* state);
 static int setup_namespaces(const struct nautilite_namespaces* ns);
 static bool has_limits(const struct nautilite_limits* limits);
 
@@ -36,13 +37,22 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         return -1;
     }
 
+    if (options->namespaces.pid && options->limits.pids_max == 1) {
+        result->failure = NAUTILITE_SETUP;
+        runtime_detail(result, "PID namespace requires pids_max >= 2 for init and command", "");
+        errno = EINVAL;
+        return -1;
+    }
+    struct supervision state;
+    if (begin_supervision(&state) == -1)
+        return -1;
     char root[] = "/tmp/nautilite.XXXXXX";
     int rc = -1;
     struct nautilite_cgroup cg = {.fd = -1};
     if (has_limits(&options->limits)) {
         if (create_cgroup(&cg) == -1) {
             runtime_detail(result, "create cgroup ", cg.path);
-            return -1;
+            goto cleanup_cgroup;
         }
 
         if (configure_cgroup(&cg, &options->limits) == -1) {
@@ -74,11 +84,11 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         if (cg.fd >= 0) {
             close(cg.fd);
         }
-        child_run(path, argv, options, root, pipefd[1]);
+        child_run(path, argv, options, root, pipefd[1], &state);
     }
     default: {
         close(pipefd[1]);
-        rc = parent_run(pid, result, pipefd[0]);
+        rc = parent_run(pid, result, pipefd[0], &state);
     }
     }
 
@@ -86,6 +96,7 @@ cleanup_root:
     if (options->filesystem) {
         const int saved_errno = errno;
         if (rmdir(root) == -1 && rc == 0) {
+            runtime_detail(result, "remove temporary root ", root);
             result->failure = NAUTILITE_RUNTIME;
             rc = -1;
         } else {
@@ -96,17 +107,19 @@ cleanup_cgroup:
     if (cg.fd >= 0) {
         const int saved_errno = errno;
         if (destroy_cgroup(&cg) == -1 && rc == 0) {
+            runtime_detail(result, "destroy cgroup ", cg.path);
             result->failure = NAUTILITE_RUNTIME;
-            return -1;
-        }
-        errno = saved_errno;
+            rc = -1;
+        } else
+            errno = saved_errno;
     }
+    end_supervision(&state);
     return rc;
 }
 
 static _Noreturn void child_run(const char* path, char* const argv[],
                                 const struct nautilite_options* options, const char* root,
-                                int pipe_write_fd) {
+                                int pipe_write_fd, const struct supervision* state) {
     char cwd[PATH_MAX];
     const bool relative = path[0] != '/';
     if (options->filesystem && !getcwd(cwd, sizeof(cwd))) {
@@ -134,24 +147,45 @@ static _Noreturn void child_run(const char* path, char* const argv[],
         child_fail(pipe_write_fd, report);
     }
 
+    if (options->namespaces.pid) {
+        const pid_t command = fork();
+        if (command == -1)
+            child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP,
+                                                           .error = errno,
+                                                           .detail = "fork sandbox command"});
+        if (command > 0) {
+            int status;
+            if (wait_process(command, true, &status, state) == -1)
+                child_fail(pipe_write_fd,
+                           (struct child_error){.stage = NAUTILITE_RUNTIME,
+                                                .error = errno,
+                                                .detail = "wait for sandbox command"});
+            // Exiting namespace init also terminates surviving descendants.
+            if (WIFEXITED(status))
+                _exit(WEXITSTATUS(status));
+            struct child_error report_status = {.stage = NAUTILITE_NONE, .status = status};
+            ssize_t n;
+            do {
+                n = write(pipe_write_fd, &report_status, sizeof(report_status));
+            } while (n == -1 && errno == EINTR);
+            _exit(n == sizeof(report_status) ? 0 : 125);
+        }
+    }
+    end_supervision(state);
     execve(path, argv, options->environment);
     child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
 }
 
-static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd) {
-    const int rc = read_child_error(pipe_read_fd, result);
-    const int read_errno = errno;
-    close(pipe_read_fd);
-
-    // Reap the child even if reading its error failed.
+static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd,
+                      const struct supervision* state) {
+    // The command and init share the pipe. An earlier exec error takes priority.
     int status;
-    if (wait_process(pid, &status) == -1) {
-        result->failure = NAUTILITE_RUNTIME;
-        return -1;
-    }
-
+    const int waited = wait_process(pid, false, &status, state);
+    const int rc = waited == -1 ? -1 : read_child_report(pipe_read_fd, &status, result);
+    const int error = errno;
+    close(pipe_read_fd);
     if (rc == -1) {
-        errno = read_errno;
+        errno = error;
         return -1;
     }
 

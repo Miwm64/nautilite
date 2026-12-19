@@ -14,7 +14,7 @@ _Noreturn void child_fail(int fd, struct child_error report) {
     _exit(EXIT_FAILURE);
 }
 
-int read_child_error(int fd, struct nautilite_result* result) {
+int read_child_report(int fd, int* status, struct nautilite_result* result) {
     struct child_error report;
     size_t used = 0;
     while (used < sizeof(report)) {
@@ -26,11 +26,15 @@ int read_child_error(int fd, struct nautilite_result* result) {
         }
         if (n == 0) {
             if (used == 0)
-                return 0; // Successful exec closes the pipe.
+                return 0;
             errno = EIO;
             return -1;
         }
         used += (size_t)n;
+    }
+    if (report.stage == NAUTILITE_NONE) {
+        *status = report.status;
+        return 0;
     }
     result->failure = report.stage;
     memcpy(result->detail, report.detail, sizeof(result->detail));

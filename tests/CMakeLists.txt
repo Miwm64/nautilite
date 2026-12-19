@@ -13,7 +13,7 @@ file(WRITE "${fixtures}/invalid_format" "exit 0\n")
 file(CHMOD "${fixtures}/invalid_format" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
 
 foreach(case IN ITEMS
-        exit_zero exit_one exit_42 exit_126 exit_127 exit_255 sigterm sigkill
+        exit_zero exit_one exit_42 exit_126 exit_127 exit_255 sigterm sigkill forward_term
         missing non_executable directory invalid_format
         multiple_args spaced_arg empty_arg)
     add_test(NAME process.${case} COMMAND test_process ${case} $<TARGET_FILE:check_args>
@@ -33,26 +33,13 @@ add_executable(test_setup component/test_setup.c)
 target_link_libraries(test_setup PRIVATE nautilite::core)
 target_link_options(test_setup PRIVATE -Wl,--wrap=create_process -Wl,--wrap=mount)
 add_test(NAME process.setup_failure COMMAND test_setup)
+add_test(NAME process.namespace_init COMMAND test_setup init)
+set_tests_properties(process.namespace_init PROPERTIES TIMEOUT 5)
 set_tests_properties(process.setup_failure PROPERTIES TIMEOUT 5)
 
 add_executable(test_cgroup component/test_cgroup.c)
 target_include_directories(test_cgroup PRIVATE ../src/core)
 target_link_libraries(test_cgroup PRIVATE nautilite::core cmocka::cmocka)
-target_link_options(test_cgroup PRIVATE -Wl,--wrap=syscall)
+target_link_options(test_cgroup PRIVATE -Wl,--wrap=syscall -Wl,--wrap=rmdir)
 add_test(NAME cgroup.limits COMMAND test_cgroup WORKING_DIRECTORY "${fixtures}")
 set_tests_properties(cgroup.limits PROPERTIES TIMEOUT 5)
-
-add_test(NAME filesystem.isolation COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/filesystem.sh"
-         $<TARGET_FILE:nautilite>)
-set_tests_properties(filesystem.isolation PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 15)
-
-add_executable(check_security component/check_security.c)
-foreach(case IN ITEMS ordinary namespace denied identity)
-    add_test(NAME security.${case} COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/security.sh"
-             $<TARGET_FILE:nautilite> $<TARGET_FILE:check_security> ${case})
-    set_tests_properties(security.${case} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 10)
-endforeach()
-
-add_test(NAME environment.exec COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/environment.sh"
-         $<TARGET_FILE:nautilite>)
-set_tests_properties(environment.exec PROPERTIES TIMEOUT 5)

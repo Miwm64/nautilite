@@ -52,6 +52,35 @@ static void check_value(int dirfd, const char* name, const char* expected) {
     assert_string_equal(value, expected);
 }
 
+static struct nautilite_cgroup* busy;
+int __real_rmdir(const char* path);
+
+int __wrap_rmdir(const char* path) {
+    if (busy) {
+        assert_string_equal(path, busy->path);
+        if (mock_type(int)) {
+            errno = EBUSY;
+            return -1;
+        }
+        check_value(busy->fd, "cgroup.kill", "1");
+        assert_int_equal(unlinkat(busy->fd, "cgroup.kill", 0), 0);
+        busy = NULL;
+    }
+    return __real_rmdir(path);
+}
+
+static void busy_cleanup(void** state) {
+    busy = *state;
+    control_file(busy->fd, "cgroup.kill");
+    will_return(__wrap_rmdir, 1);
+    will_return(__wrap_rmdir, 1);
+    will_return(__wrap_rmdir, 0);
+    assert_int_equal(destroy_cgroup(busy), 0);
+    struct nautilite_cgroup* cg = *state;
+    assert_int_equal(cg->fd, -1);
+    free(cg);
+}
+
 static void limits(void** state) {
     struct nautilite_cgroup* cg = *state;
     control_file(cg->fd, "memory.max");
@@ -107,6 +136,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(limits, setup, teardown),
         cmocka_unit_test_setup_teardown(cpu_only, setup, teardown),
         cmocka_unit_test(clone_flags),
+        cmocka_unit_test_setup(busy_cleanup, setup),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }
