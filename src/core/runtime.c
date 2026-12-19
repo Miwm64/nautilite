@@ -96,6 +96,7 @@ cleanup_root:
     if (options->filesystem) {
         const int saved_errno = errno;
         if (rmdir(root) == -1 && rc == 0) {
+            runtime_detail(result, "remove temporary root ", root);
             result->failure = NAUTILITE_RUNTIME;
             rc = -1;
         } else {
@@ -106,6 +107,7 @@ cleanup_cgroup:
     if (cg.fd >= 0) {
         const int saved_errno = errno;
         if (destroy_cgroup(&cg) == -1 && rc == 0) {
+            runtime_detail(result, "destroy cgroup ", cg.path);
             result->failure = NAUTILITE_RUNTIME;
             rc = -1;
         } else

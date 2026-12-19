@@ -3,6 +3,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "internal.h"
@@ -89,16 +90,34 @@ int configure_cgroup(const struct nautilite_cgroup* cg, const struct nautilite_l
     return 0;
 }
 
-int destroy_cgroup(struct nautilite_cgroup* cg) {
-    int saved_errno = 0;
-    if (cg->fd >= 0 && close(cg->fd) == -1)
-        saved_errno = errno;
-    cg->fd = -1;
+static int remove_cgroup(const struct nautilite_cgroup* cg) {
+    if (rmdir(cg->path) == 0)
+        return 0;
+    if (errno != EBUSY)
+        return -1;
 
-    const int rc = rmdir(cg->path);
-    if (saved_errno != 0) {
-        errno = saved_errno;
+    // Descendants may outlive the command without a PID namespace.
+    if (write_control_file(cg->fd, "cgroup.kill", 1, "1") == -1)
+        return -1;
+    const struct timespec delay = {.tv_nsec = 10000000};
+    for (int attempt = 0; attempt < 100; ++attempt) {
+        nanosleep(&delay, NULL);
+        if (rmdir(cg->path) == 0)
+            return 0;
+        if (errno != EBUSY)
+            return -1;
+    }
+    return -1;
+}
+
+int destroy_cgroup(struct nautilite_cgroup* cg) {
+    const int rc = remove_cgroup(cg);
+    const int error = errno;
+    const int closed = cg->fd >= 0 ? close(cg->fd) : 0;
+    cg->fd = -1;
+    if (rc == -1) {
+        errno = error;
         return -1;
     }
-    return rc;
+    return closed;
 }
