@@ -36,6 +36,7 @@ static void defaults(void** state) {
     assert_int_equal(config.security.gid, 456);
     assert_int_equal(config.limits.cpu_percent, 0);
     assert_int_equal(config.limits.pids_max, 0);
+    assert_int_equal(config.limits.timeout_ms, 0);
     assert_int_equal(config.limits.ram_size_max, 0);
     assert_int_equal(load("namespaces.net = false # disabled", &config), 0);
 }
@@ -57,6 +58,8 @@ static void valid(void** state) {
     assert_int_equal(load("limits.memory_bytes=1", &config), 0);
     assert_int_equal(load("limits.cpu_percent=1600", &config), 0);
     assert_int_equal(config.limits.cpu_percent, 1600);
+    assert_int_equal(load("limits.timeout_ms=250", &config), 0);
+    assert_int_equal(config.limits.timeout_ms, 250);
 }
 
 #define FS_CONFIG "namespaces.mnt=true\n[filesystem]\n"
@@ -168,6 +171,9 @@ static void invalid(void** state) {
         "namespaces.user=true",
         "limits.ram=1",
         "limits.pids_max=0",
+        "limits.timeout_ms=0",
+        "limits.timeout_ms=-1",
+        "limits.timeout_ms=2147483648",
         "limits.cpu_percent=0",
         "limits.cpu_percent=-1",
         "limits.cpu_percent=2147483648",

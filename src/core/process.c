@@ -5,8 +5,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "internal.h"
@@ -66,11 +68,38 @@ int begin_supervision(struct supervision* state) {
     return 0;
 }
 
-int wait_process(pid_t pid, bool reap_all, int* status, const struct supervision* state) {
+int64_t monotonic_ns(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (int64_t)now.tv_sec * 1000000000 + now.tv_nsec;
+}
+
+static double seconds(struct timeval time) {
+    return (double)time.tv_sec + (double)time.tv_usec / 1e6;
+}
+
+static void signal_command(pid_t pid, int sig, bool group) {
+    // The child may still be starting its process group.
+    if (!group || kill(-pid, sig) == -1) {
+        (void)kill(pid, sig);
+    }
+}
+
+int wait_process(pid_t pid, int* status, const struct supervision* state,
+                 struct nautilite_result* result) {
+    const int64_t deadline = state->start_ns + (int64_t)state->timeout_ms * 1000000;
+    bool timed_out = false;
     for (;;) {
         // Namespace init also reaps adopted children.
-        const pid_t done = waitpid(reap_all ? -1 : pid, status, WNOHANG);
+        struct rusage usage;
+        const pid_t done = wait4(result ? pid : -1, status, WNOHANG, &usage);
         if (done == pid) {
+            if (result) {
+                result->timed_out = timed_out;
+                result->elapsed_seconds = (double)(monotonic_ns() - state->start_ns) / 1e9;
+                result->cpu_seconds = seconds(usage.ru_utime) + seconds(usage.ru_stime);
+                result->peak_rss_kib = usage.ru_maxrss;
+            }
             return 0;
         }
         if (done > 0) {
@@ -82,17 +111,29 @@ int wait_process(pid_t pid, bool reap_all, int* status, const struct supervision
             }
             return -1;
         }
+        struct timespec timeout;
+        const bool timed = result && state->timeout_ms && !timed_out;
+        if (timed) {
+            const int64_t left = deadline - monotonic_ns();
+            if (left <= 0) {
+                signal_command(pid, SIGKILL, state->own_group);
+                timed_out = true;
+                continue;
+            }
+            timeout.tv_sec = left / 1000000000;
+            timeout.tv_nsec = left % 1000000000;
+        }
         siginfo_t info;
-        const int sig = sigwaitinfo(&state->watched, &info);
+        const int sig = sigtimedwait(&state->watched, &info, timed ? &timeout : NULL);
         if (sig == -1) {
-            if (errno == EINTR) {
+            if (errno == EINTR || errno == EAGAIN) {
                 continue;
             }
             return -1;
         }
         // Terminal-generated signals already reach the foreground group.
-        if (sig != SIGCHLD && info.si_code != SI_KERNEL) {
-            (void)kill(pid, sig);
+        if (sig != SIGCHLD && (state->own_group || info.si_code != SI_KERNEL)) {
+            signal_command(pid, sig, state->own_group);
         }
     }
 }

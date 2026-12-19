@@ -29,6 +29,12 @@ static void runtime_detail(struct nautilite_result* result, const char* operatio
 
 static int validate_options(const struct nautilite_options* options,
                             struct nautilite_result* result) {
+    if (options->limits.timeout_ms < 0) {
+        result->failure = NAUTILITE_SETUP;
+        runtime_detail(result, "negative timeout", "");
+        errno = EINVAL;
+        return -1;
+    }
     if (options->filesystem && !options->namespaces.mnt) {
         result->failure = NAUTILITE_SETUP;
         errno = EINVAL;
@@ -68,7 +74,10 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         return -1;
     }
 
-    struct supervision state;
+    struct supervision state = {
+        .timeout_ms = options->limits.timeout_ms,
+        .own_group = options->limits.timeout_ms && !options->namespaces.pid,
+    };
     if (begin_supervision(&state) == -1) {
         return -1;
     }
@@ -89,6 +98,7 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         goto cleanup_root;
     }
 
+    state.start_ns = monotonic_ns();
     const pid_t pid = create_process(&options->namespaces, cg.fd);
     switch (pid) {
     case -1: {
@@ -148,7 +158,7 @@ static void run_namespace_init(int pipe_write_fd, const struct supervision* stat
     }
     if (command > 0) {
         int status;
-        if (wait_process(command, true, &status, state) == -1) {
+        if (wait_process(command, &status, state, NULL) == -1) {
             child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_RUNTIME,
                                                            .error = errno,
                                                            .detail = "wait for sandbox command"});
@@ -169,6 +179,11 @@ static void run_namespace_init(int pipe_write_fd, const struct supervision* stat
 static _Noreturn void child_run(const char* path, char* const argv[],
                                 const struct nautilite_options* options, const char* root,
                                 int pipe_write_fd, const struct supervision* state) {
+    if (state->own_group && setpgid(0, 0) == -1) {
+        child_fail(
+            pipe_write_fd,
+            (struct child_error){.stage = NAUTILITE_SETUP, .error = errno, .detail = "setpgid"});
+    }
     char cwd[PATH_MAX];
     const bool relative = path[0] != '/';
     if (options->filesystem && !getcwd(cwd, sizeof(cwd))) {
@@ -214,7 +229,7 @@ static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_
                       const struct supervision* state) {
     // The command and init share the pipe. An earlier exec error takes priority.
     int status;
-    const int waited = wait_process(pid, false, &status, state);
+    const int waited = wait_process(pid, &status, state, result);
     const int rc = waited == -1 ? -1 : read_child_report(pipe_read_fd, &status, result);
     const int error = errno;
     close(pipe_read_fd);
