@@ -62,3 +62,9 @@ check: format-check lint build
 
 run: build
 	@$(BUILD_DIR)/nautilite $(ARGS)
+
+.PHONY: test-integration
+PYTHON ?= python3
+
+test-integration: build
+	NAUTILITE_BIN="$(abspath $(BUILD_DIR)/nautilite)" $(PYTHON) -m pytest -rs $(PYTEST_ARGS)
