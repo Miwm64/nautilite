@@ -14,6 +14,8 @@ pid_t __wrap_create_process(const struct nautilite_namespaces* ns, int cgroup_fd
     return fork();
 }
 
+static int mount_error = EACCES;
+
 int __wrap_mount(const char* source, const char* target, const char* type, unsigned long flags,
                  const void* data) {
     (void)source;
@@ -21,11 +23,12 @@ int __wrap_mount(const char* source, const char* target, const char* type, unsig
     (void)type;
     (void)flags;
     (void)data;
-    errno = EACCES;
-    return -1;
+    errno = mount_error;
+    return mount_error ? -1 : 0;
 }
 
 static int check_init(void) {
+    mount_error = 0;
     struct nautilite_options options = {.namespaces.pid = true};
     struct nautilite_result result;
     char* argv[] = {"/bin/sh", "-c", "exit 143", NULL};

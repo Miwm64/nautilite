@@ -181,11 +181,16 @@ static _Noreturn void child_run(const char* path, char* const argv[],
 
     struct child_error report = {.stage = NAUTILITE_SETUP, .detail = "make '/' private"};
     if (make_mounts_private(&options->namespaces) == -1 ||
-        (options->filesystem &&
-         setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1) ||
+        setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1 ||
         setup_security(&options->security, &report) == -1) {
         report.error = errno;
         child_fail(pipe_write_fd, report);
+    }
+
+    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC) == -1) {
+        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP,
+                                                       .error = errno,
+                                                       .detail = "close_range"});
     }
 
     // Resolve the original directory inside the new root only.
@@ -235,7 +240,7 @@ static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_
 
 
 static int make_mounts_private(const struct nautilite_namespaces* ns) {
-    if (ns->mnt) {
+    if (ns->mnt || ns->pid) {
         if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) == -1) {
             return -1;
         }
