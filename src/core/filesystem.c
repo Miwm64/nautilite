@@ -168,7 +168,7 @@ static int apply_rule(const struct nautilite_fs_rule* rules, size_t i) {
     return restrict_dir(rule, flags);
 }
 
-int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
+static int prepare_root(const char* root, const struct nautilite_filesystem* fs) {
     if (mount("tmpfs", root, "tmpfs", MS_NOSUID | MS_NODEV, "mode=0755") == -1 || chdir(root) == -1)
         return -1;
 
@@ -196,4 +196,20 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
         rc = apply_rule(rules, i);
     free(rules);
     return rc;
+}
+
+int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid) {
+    if (prepare_root(root, fs) == -1)
+        return -1;
+
+    if (pid && (mkdir("proc", 0555) == -1 ||
+                mount("proc", "proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) == -1))
+        return -1;
+
+    if (mkdir(".old_root", 0700) == -1 || syscall(SYS_pivot_root, ".", ".old_root") == -1 ||
+        chdir("/") == -1 || umount2("/.old_root", MNT_DETACH) == -1 || rmdir("/.old_root") == -1)
+        return -1;
+
+    // Keep the child error pipe available until execve.
+    return close_range(3, ~0U, CLOSE_RANGE_CLOEXEC);
 }

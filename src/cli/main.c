@@ -74,12 +74,6 @@ int main(int argc, char** argv) {
     if (path && load_config(path, &config) == -1) {
         return NAUTILITE_USAGE;
     }
-    const char* unsupported = unsupported_setting(&config);
-    if (unsupported) {
-        free_config(&config);
-        warnx("%s: unsupported setting '%s'", path, unsupported);
-        return NAUTILITE_USAGE;
-    }
 
     struct nautilite_options run_options = {.filesystem = config.filesystem,
                                             .namespaces =
@@ -100,7 +94,7 @@ int main(int argc, char** argv) {
     free_config(&config);
     if (rc == -1) {
         if (result.failure == NAUTILITE_SETUP) {
-            warn("namespace setup failed");
+            warn("child setup failed");
             return NAUTILITE_RUNTIME_ERROR;
         }
         const int code =

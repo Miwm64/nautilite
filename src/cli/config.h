@@ -23,6 +23,5 @@ struct nautilite_config {
 
 void free_config(struct nautilite_config* config);
 int load_config(const char* path, struct nautilite_config* config);
-const char* unsupported_setting(const struct nautilite_config* config);
 
 #endif

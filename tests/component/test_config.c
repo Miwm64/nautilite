@@ -32,9 +32,7 @@ static void defaults(void** state) {
     assert_int_equal(config.limits.cpu_percent, 0);
     assert_int_equal(config.limits.pids_max, 0);
     assert_int_equal(config.limits.memory_bytes, 0);
-    assert_null(unsupported_setting(&config));
     assert_int_equal(load("namespaces.net = false # disabled", &config), 0);
-    assert_null(unsupported_setting(&config));
 }
 
 static void valid(void** state) {
@@ -50,14 +48,10 @@ static void valid(void** state) {
     assert_true(config.namespaces.mnt);
     assert_int_equal(config.limits.memory_bytes, INT64_MAX);
     assert_int_equal(config.limits.pids_max, INT_MAX);
-    assert_null(unsupported_setting(&config));
     assert_int_equal(load("limits.pids_max=1", &config), 0);
-    assert_null(unsupported_setting(&config));
     assert_int_equal(load("limits.memory_bytes=1", &config), 0);
-    assert_null(unsupported_setting(&config));
     assert_int_equal(load("limits.cpu_percent=1600", &config), 0);
     assert_int_equal(config.limits.cpu_percent, 1600);
-    assert_null(unsupported_setting(&config));
 }
 
 #define FS_CONFIG "namespaces.mnt=true\n[filesystem]\n"
@@ -70,7 +64,6 @@ static void filesystem(void** state) {
     assert_int_equal(load(FS_CONFIG, &config), 0);
     assert_non_null(config.filesystem);
     assert_int_equal(config.filesystem->count, 0);
-    assert_string_equal(unsupported_setting(&config), "filesystem");
     free_config(&config);
     assert_null(config.filesystem);
 

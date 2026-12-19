@@ -204,7 +204,3 @@ done:
     toml_free(doc);
     return rc;
 }
-
-const char* unsupported_setting(const struct nautilite_config* config) {
-    return config->filesystem ? "filesystem" : NULL;
-}
