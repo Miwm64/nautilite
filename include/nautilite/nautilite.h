@@ -18,6 +18,9 @@ struct nautilite_result {
     enum nautilite_failure failure;
     char detail[NAUTILITE_DETAIL_SIZE];
     bool timed_out;
+    double elapsed_seconds;
+    double cpu_seconds;
+    long peak_rss_kib;
 };
 
 struct nautilite_namespaces {

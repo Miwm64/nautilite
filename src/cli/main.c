@@ -76,19 +76,25 @@ static int report_error(const char* command, const struct nautilite_result* resu
 
 int main(int argc, char** argv) {
     static const struct option options[] = {
+        {"stats", no_argument, NULL, 's'},
         {"help", no_argument, NULL, 'h'},
         {"config", required_argument, NULL, 'c'},
         {0},
     };
+    bool stats = false;
     const char* path = NULL;
     int opt;
     opterr = 0;
-    while ((opt = getopt_long(argc, argv, "+:hc:", options, NULL)) != -1) {
+    while ((opt = getopt_long(argc, argv, "+:hsc:", options, NULL)) != -1) {
         switch (opt) {
+        case 's':
+            stats = true;
+            break;
         case 'h':
             (void)puts("Usage: nautilite [options] [--] PROGRAM [ARG...]\n"
                        "\n  -h, --help         Show help\n"
-                       "  -c, --config FILE  Load TOML settings");
+                       "  -c, --config FILE  Load TOML settings\n"
+                       "  -s, --stats        Print execution statistics to stderr");
             return 0;
         case 'c':
             if (path || !*optarg) {
@@ -138,13 +144,15 @@ int main(int argc, char** argv) {
         return report_error(command[0], &result);
     }
 
+    int code = result.type == TERMINATION_SIGNALED ? 128 + result.value : result.value;
     if (result.timed_out) {
         warnx("timed out after %d ms", run_options.limits.timeout_ms);
-        return NAUTILITE_TIMEOUT;
+        code = NAUTILITE_TIMEOUT;
     }
-    if (result.type == TERMINATION_SIGNALED) {
-        // Follow the shell convention for signal termination.
-        return result.value + 128;
+    if (stats) {
+        (void)fprintf(stderr,
+                      "Elapsed: %.6f s\nCPU time: %.6f s\nPeak RSS: %ld KiB\nExit code: %d\n",
+                      result.elapsed_seconds, result.cpu_seconds, result.peak_rss_kib, code);
     }
-    return result.value;
+    return code;
 }
