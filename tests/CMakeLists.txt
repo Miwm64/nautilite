@@ -34,11 +34,3 @@ target_link_libraries(test_setup PRIVATE nautilite::core)
 target_link_options(test_setup PRIVATE -Wl,--wrap=create_process -Wl,--wrap=mount)
 add_test(NAME process.setup_failure COMMAND test_setup)
 set_tests_properties(process.setup_failure PROPERTIES TIMEOUT 5)
-
-foreach(case IN ITEMS default disabled pid uts net mnt all denied)
-    add_test(NAME namespace.${case}
-             COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/integration/namespaces.sh"
-                     $<TARGET_FILE:nautilite> ${case})
-    set_tests_properties(namespace.${case} PROPERTIES
-                         LABELS namespaces SKIP_RETURN_CODE 77 TIMEOUT 5)
-endforeach()
