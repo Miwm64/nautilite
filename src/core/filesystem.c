@@ -1,9 +1,12 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/openat2.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 
 #include "internal.h"
@@ -49,6 +52,24 @@ static int bind_dir(int source, int target, uint64_t flags) {
 
 static const char* const system_dirs[] = {"/usr", "/bin", "/sbin", "/lib", "/lib64", NULL};
 
+static int open_dir(const char* path) {
+    const struct open_how how = {.flags = O_PATH | O_DIRECTORY | O_CLOEXEC,
+                                 .resolve = RESOLVE_NO_SYMLINKS};
+    return (int)syscall(SYS_openat2, AT_FDCWD, path, &how, sizeof(how));
+}
+
+static int bind_host(const char* path, uint64_t flags) {
+    int source = open_dir(path);
+    if (source < 0)
+        return -1;
+    int target = open_dir(path + 1);
+    if (target < 0 || bind_dir(source, target, flags) == -1)
+        return -1;
+    close(source);
+    close(target);
+    return 0;
+}
+
 static int mount_system(void) {
     for (size_t i = 0; system_dirs[i]; ++i) {
         const char* path = system_dirs[i];
@@ -64,14 +85,29 @@ static int mount_system(void) {
             continue;
         if (errno != EINVAL || make_dirs(path) == -1)
             return -1;
-        int source = open(path, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-        int target = open(path + 1, O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-        if (source < 0 || target < 0 || bind_dir(source, target, MOUNT_ATTR_RDONLY) == -1)
+        if (bind_host(path, MOUNT_ATTR_RDONLY) == -1)
             return -1;
-        close(source);
-        close(target);
     }
     return 0;
+}
+
+static bool beneath(const char* path, const char* parent) {
+    size_t n = strlen(parent);
+    return strncmp(path, parent, n) == 0 && (!path[n] || path[n] == '/');
+}
+
+static bool reserved(const char* path) {
+    for (size_t i = 0; system_dirs[i]; ++i) {
+        if (beneath(path, system_dirs[i]))
+            return true;
+    }
+    return beneath(path, "/proc") || beneath(path, "/.old_root");
+}
+
+static int compare_rules(const void* lhs, const void* rhs) {
+    const struct nautilite_fs_rule* a = lhs;
+    const struct nautilite_fs_rule* b = rhs;
+    return strcmp(a->path, b->path);
 }
 
 int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
@@ -79,8 +115,26 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
         return -1;
 
     for (size_t i = 0; i < fs->count; ++i) {
+        if (!fs->rules[i].path || reserved(fs->rules[i].path)) {
+            errno = EINVAL;
+            return -1;
+        }
         if (make_dirs(fs->rules[i].path) == -1)
             return -1;
     }
-    return mount_system();
+    if (mount_system() == -1)
+        return -1;
+
+    // The child has a private copy. Mount parents before their descendants.
+    if (fs->count > 1)
+        qsort(fs->rules, fs->count, sizeof(*fs->rules), compare_rules);
+    for (size_t i = 0; i < fs->count; ++i) {
+        const struct nautilite_fs_rule* rule = &fs->rules[i];
+        if (rule->action == NAUTILITE_ALLOW || rule->action == NAUTILITE_READONLY) {
+            uint64_t flags = rule->action == NAUTILITE_READONLY ? MOUNT_ATTR_RDONLY : 0;
+            if (bind_host(rule->path, flags) == -1)
+                return -1;
+        }
+    }
+    return 0;
 }
