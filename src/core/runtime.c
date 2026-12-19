@@ -187,6 +187,12 @@ static _Noreturn void child_run(const char* path, char* const argv[],
         child_fail(pipe_write_fd, report);
     }
 
+    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC) == -1) {
+        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP,
+                                                       .error = errno,
+                                                       .detail = "close_range"});
+    }
+
     // Resolve the original directory inside the new root only.
     if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative) {
         report.stage = NAUTILITE_EXEC;

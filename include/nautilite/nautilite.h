@@ -71,6 +71,7 @@ struct nautilite_options {
 
 /**
  * Runs the specified executable and waits for its termination.
+ * Only standard input, output and error are inherited across execve.
  *
  * @param path   Path to the executable.
  * @param argv   Argument vector, including argv[0].

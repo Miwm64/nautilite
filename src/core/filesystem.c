@@ -277,10 +277,5 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bo
     if (chdir("/") == -1 || umount2("/.old_root", MNT_DETACH) == -1 || rmdir("/.old_root") == -1) {
         return setup_error(report, "detach old root", "/.old_root");
     }
-
-    // Keep the child error pipe available until execve.
-    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC) == -1) {
-        return setup_error(report, "mark descriptors close-on-exec for", "/");
-    }
     return 0;
 }
