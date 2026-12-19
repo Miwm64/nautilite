@@ -4,8 +4,12 @@
 #include <nautilite/nautilite.h>
 
 // Exercise the child error pipe without requiring namespace privileges.
-pid_t __wrap_create_process(const struct nautilite_namespaces* ns) {
+pid_t __wrap_create_process(const struct nautilite_namespaces* ns, int cgroup_fd) {
     (void)ns;
+    if (cgroup_fd != -1) {
+        errno = EINVAL;
+        return -1;
+    }
     return fork();
 }
 

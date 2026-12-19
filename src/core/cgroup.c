@@ -3,15 +3,14 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
-#include <unistd.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
-#include <nautilite/nautilite.h>
 #include "internal.h"
+#include <nautilite/nautilite.h>
 
-int create_cgroup(struct nautilite_cgroup *cg) {
-    snprintf(cg->path, sizeof(cg->path),
-         "/sys/fs/cgroup/nautilite/container-%d", getpid());
+int create_cgroup(struct nautilite_cgroup* cg) {
+    snprintf(cg->path, sizeof(cg->path), "/sys/fs/cgroup/nautilite/container-%d", getpid());
 
     if (mkdir(cg->path, 0755) == -1) {
         return -1;
@@ -47,7 +46,7 @@ static int write_control_file(int dirfd, const char* name, const char* value) {
     return close(fd);
 }
 
-int configure_cgroup(const struct nautilite_cgroup *cg,  const struct nautilite_limits *limits) {
+int configure_cgroup(const struct nautilite_cgroup* cg, const struct nautilite_limits* limits) {
     char value[64];
 
     if (limits->ram_size_max != 0) {
@@ -76,7 +75,7 @@ int configure_cgroup(const struct nautilite_cgroup *cg,  const struct nautilite_
     return 0;
 }
 
-int destroy_cgroup(struct nautilite_cgroup *cg) {
+int destroy_cgroup(struct nautilite_cgroup* cg) {
     int saved_errno = 0;
     if (cg->fd >= 0 && close(cg->fd) == -1)
         saved_errno = errno;

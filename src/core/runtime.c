@@ -11,7 +11,7 @@ static _Noreturn void child_run(const char* path, char* const argv[],
                                 const struct nautilite_namespaces* ns, int pipe_write_fd);
 static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
 static int setup_namespaces(const struct nautilite_namespaces* ns);
-static bool has_limits(const struct nautilite_limits *limits);
+static bool has_limits(const struct nautilite_limits* limits);
 
 
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options,
@@ -63,7 +63,8 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     }
     }
 
-    cleanup_cgroup: {
+cleanup_cgroup:
+    {
         const int saved_errno = errno;
         if (cg.fd >= 0) {
             destroy_cgroup(&cg);
@@ -127,8 +128,6 @@ static int setup_namespaces(const struct nautilite_namespaces* ns) {
     return 0;
 }
 
-static bool has_limits(const struct nautilite_limits *limits) {
-    return limits->ram_size_max != 0 ||
-           limits->pids_max != 0 ||
-           limits->cpu_percent != 0;
+static bool has_limits(const struct nautilite_limits* limits) {
+    return limits->ram_size_max != 0 || limits->pids_max != 0 || limits->cpu_percent != 0;
 }

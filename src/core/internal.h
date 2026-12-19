@@ -28,13 +28,10 @@ struct nautilite_cgroup {
     int fd;
 };
 
-int create_cgroup(struct nautilite_cgroup *cg);
+int create_cgroup(struct nautilite_cgroup* cg);
 
-int configure_cgroup(
-    const struct nautilite_cgroup *cg,
-    const struct nautilite_limits *limits
-);
+int configure_cgroup(const struct nautilite_cgroup* cg, const struct nautilite_limits* limits);
 
-int destroy_cgroup(struct nautilite_cgroup *cg);
+int destroy_cgroup(struct nautilite_cgroup* cg);
 
 #endif

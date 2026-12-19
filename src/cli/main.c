@@ -80,20 +80,18 @@ int main(int argc, char** argv) {
         return NAUTILITE_USAGE;
     }
 
-    struct nautilite_options run_options = {
-        .namespaces =
-            {
-                config.namespaces.pid,
-                config.namespaces.uts,
-                config.namespaces.net,
-                config.namespaces.mnt,
-            },
-        .limits = {
-            .ram_size_max = config.limits.memory_bytes,
-            .pids_max = config.limits.pids_max,
-            .cpu_percent = config.limits.cpu_percent,
-        }
-    };
+    struct nautilite_options run_options = {.namespaces =
+                                                {
+                                                    config.namespaces.pid,
+                                                    config.namespaces.uts,
+                                                    config.namespaces.net,
+                                                    config.namespaces.mnt,
+                                                },
+                                            .limits = {
+                                                .ram_size_max = config.limits.memory_bytes,
+                                                .pids_max = config.limits.pids_max,
+                                                .cpu_percent = config.limits.cpu_percent,
+                                            }};
     struct nautilite_result result;
 
     if (nautilite_run(command[0], command, &run_options, &result) == -1) {
