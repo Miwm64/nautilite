@@ -1,5 +1,7 @@
 # Nautilite
 
+**Русский** · [English](README.en.md)
+
 [![CI](https://github.com/Miwm64/nautilite/actions/workflows/ci.yml/badge.svg)](https://github.com/Miwm64/nautilite/actions/workflows/ci.yml)
 
 **Nautilite** — песочница для запуска программ в Linux. Состоит из библиотеки на C17 и консольной утилиты.
@@ -7,7 +9,7 @@
 
 [Быстрый старт](#быстрый-старт) · [Полный пример](#полный-пример) · [Параметры](#параметры-конфигурации) · [Библиотека](#использование-библиотеки) · [Архитектура](#архитектура) · [Тесты](#тесты)
 
-**Видеодемонстрация** · _Здесь будет ссылка на запись._
+**Видеодемонстрация** · [Смотреть на Google Drive](https://drive.google.com/file/d/1_GP1kel3sAvLMfs9vjQkUpTouICNrehX/view?usp=sharing) · [Скачать MP4](demo/demo.mp4)
 
 ## Быстрый старт
 
