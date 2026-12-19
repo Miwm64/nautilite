@@ -1,4 +1,5 @@
 #include <err.h>
+#include <errno.h>
 #include <limits.h>
 #include <pwd.h>
 #include <stdio.h>
@@ -20,6 +21,21 @@ void free_config(struct nautilite_config* config) {
     config->filesystem = NULL;
 }
 
+static const struct passwd* invoking_user(void) {
+    uid_t uid = getuid();
+    const char* sudo_uid = getenv("SUDO_UID");
+    if (uid == 0 && sudo_uid) {
+        if (!*sudo_uid || strspn(sudo_uid, "0123456789") != strlen(sudo_uid))
+            return NULL;
+        errno = 0;
+        unsigned long value = strtoul(sudo_uid, NULL, 10);
+        if (errno || (uid_t)value != value)
+            return NULL;
+        uid = (uid_t)value;
+    }
+    return getpwuid(uid);
+}
+
 static char* expand_path(const toml_datum_t* value) {
     if (value->type != TOML_STRING || strlen(value->u.s) != (size_t)value->u.str.len)
         return NULL;
@@ -27,7 +43,7 @@ static char* expand_path(const toml_datum_t* value) {
     const char* path = value->u.s;
     char expanded[PATH_MAX];
     if (strncmp(path, "~/", 2) == 0) {
-        const struct passwd* user = getpwuid(getuid());
+        const struct passwd* user = invoking_user();
         if (!user || !path[2])
             return NULL;
         const char* home = strcmp(user->pw_dir, "/") == 0 ? "" : user->pw_dir;

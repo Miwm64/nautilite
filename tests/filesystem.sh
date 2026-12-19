@@ -70,3 +70,11 @@ for path in link missing; do
 done
 test ! -e "$base/rw/missing"
 cmp "$base/before" /proc/self/mountinfo
+
+# unshare maps the test process to UID 0, as in a sudo invocation.
+cat >"$base/config" <<TOML
+namespaces.mnt = true
+filesystem.tmpfs = ["~/sandbox-test"]
+TOML
+SUDO_UID=$(id -u) run /bin/sh -c 'test -d "$1/sandbox-test"' sh "$(getent passwd "$(id -u)" | cut -d: -f6)"
+SUDO_UID=invalid run /bin/true && exit 1 || test "$?" = 2
