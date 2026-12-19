@@ -13,7 +13,7 @@ enum nautilite_failure { NAUTILITE_NONE, NAUTILITE_RUNTIME, NAUTILITE_SETUP, NAU
 
 struct nautilite_result {
     enum termination_type type;
-    // Interpretation of value depends on the termination type.
+    // Exit code or signal number on success. See failure on error.
     int value;
     enum nautilite_failure failure;
     char detail[NAUTILITE_DETAIL_SIZE];
@@ -26,6 +26,7 @@ struct nautilite_namespaces {
     bool mnt;
 };
 
+// Zero leaves the corresponding limit unset.
 struct nautilite_limits {
     uint64_t ram_size_max;
     int pids_max;
@@ -46,6 +47,7 @@ struct nautilite_fs_rule {
 };
 
 struct nautilite_filesystem {
+    // The caller owns the rule array and paths throughout nautilite_run().
     struct nautilite_fs_rule* rules;
     size_t count;
 };
@@ -59,6 +61,7 @@ struct nautilite_security {
 struct nautilite_options {
     struct nautilite_namespaces namespaces;
     struct nautilite_limits limits;
+    // NULL keeps the existing root filesystem.
     const struct nautilite_filesystem* filesystem;
     struct nautilite_security security;
     char* const* environment;
