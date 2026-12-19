@@ -17,3 +17,11 @@ def test_unknown_option(run_nautilite):
 
     assert result.returncode == 2
     assert "unknown option" in result.stderr
+
+
+def test_invalid_config(run_nautilite, make_config):
+    config = make_config("invalid = [")
+    result = run_nautilite("-c", config, "/bin/true")
+
+    assert result.returncode == 2
+    assert result.stderr
