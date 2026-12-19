@@ -81,17 +81,23 @@ int main(int argc, char** argv) {
     }
 
     struct nautilite_options run_options = {
-        .namespaces = {
-            config.namespaces.pid,
-            config.namespaces.uts,
-            config.namespaces.net,
-            config.namespaces.mnt,
-        },
+        .namespaces =
+            {
+                config.namespaces.pid,
+                config.namespaces.uts,
+                config.namespaces.net,
+                config.namespaces.mnt,
+            },
     };
     struct nautilite_result result;
 
     if (nautilite_run(command[0], command, &run_options, &result) == -1) {
-        const int code = error_exit_code(errno);
+        if (result.failure == NAUTILITE_SETUP) {
+            warn("namespace setup failed");
+            return NAUTILITE_RUNTIME_ERROR;
+        }
+        const int code =
+            result.failure == NAUTILITE_EXEC ? error_exit_code(errno) : NAUTILITE_RUNTIME_ERROR;
         warn("cannot run %s", command[0]);
         return code;
     }
