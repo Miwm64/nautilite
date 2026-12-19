@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <nautilite/nautilite.h>
+
 struct nautilite_config {
     struct {
         bool pid;
@@ -16,9 +18,10 @@ struct nautilite_config {
         int pids_max;
         int cpu_percent;
     } limits;
+    struct nautilite_filesystem* filesystem;
 };
 
+void free_config(struct nautilite_config* config);
 int load_config(const char* path, struct nautilite_config* config);
-const char* unsupported_setting(const struct nautilite_config* config);
 
 #endif

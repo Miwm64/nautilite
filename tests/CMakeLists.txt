@@ -41,3 +41,7 @@ target_link_libraries(test_cgroup PRIVATE nautilite::core cmocka::cmocka)
 target_link_options(test_cgroup PRIVATE -Wl,--wrap=syscall)
 add_test(NAME cgroup.limits COMMAND test_cgroup WORKING_DIRECTORY "${fixtures}")
 set_tests_properties(cgroup.limits PROPERTIES TIMEOUT 5)
+
+add_test(NAME filesystem.isolation COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/filesystem.sh"
+         $<TARGET_FILE:nautilite>)
+set_tests_properties(filesystem.isolation PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 15)

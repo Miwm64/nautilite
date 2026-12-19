@@ -10,10 +10,11 @@
 struct child_error {
     enum nautilite_failure stage;
     int error;
+    char detail[NAUTILITE_DETAIL_SIZE];
 };
 
 _Noreturn void child_fail(int fd, struct child_error report);
-int read_child_error(int fd, enum nautilite_failure* stage);
+int read_child_error(int fd, struct nautilite_result* result);
 
 // Returns the child's PID in the parent, 0 in the child, or -1 on error.
 pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd);
@@ -22,6 +23,9 @@ pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd);
 // Stores the wait status and returns 0 on success, -1 on failure.
 int wait_process(pid_t pid, int* status);
 
+
+int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid,
+                     struct child_error* report);
 
 struct nautilite_cgroup {
     char path[PATH_MAX];

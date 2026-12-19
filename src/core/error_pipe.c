@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <limits.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "internal.h"
@@ -13,7 +14,7 @@ _Noreturn void child_fail(int fd, struct child_error report) {
     _exit(EXIT_FAILURE);
 }
 
-int read_child_error(int fd, enum nautilite_failure* stage) {
+int read_child_error(int fd, struct nautilite_result* result) {
     struct child_error report;
     size_t used = 0;
     while (used < sizeof(report)) {
@@ -31,7 +32,8 @@ int read_child_error(int fd, enum nautilite_failure* stage) {
         }
         used += (size_t)n;
     }
-    *stage = report.stage;
+    result->failure = report.stage;
+    memcpy(result->detail, report.detail, sizeof(result->detail));
     errno = report.error;
     return -1;
 }

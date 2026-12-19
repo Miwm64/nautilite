@@ -1,17 +1,21 @@
 #ifndef NAUTILITE_H
 #define NAUTILITE_H
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 enum termination_type { TERMINATION_EXITED, TERMINATION_SIGNALED };
 
 enum nautilite_failure { NAUTILITE_NONE, NAUTILITE_RUNTIME, NAUTILITE_SETUP, NAUTILITE_EXEC };
 
-// Interpretation of value depends on the termination type.
+#define NAUTILITE_DETAIL_SIZE 1024
+
 struct nautilite_result {
     enum termination_type type;
+    // Interpretation of value depends on the termination type.
     int value;
     enum nautilite_failure failure;
+    char detail[NAUTILITE_DETAIL_SIZE];
 };
 
 struct nautilite_namespaces {
@@ -27,9 +31,28 @@ struct nautilite_limits {
     int cpu_percent;
 };
 
+enum nautilite_fs_action {
+    NAUTILITE_ALLOW,
+    NAUTILITE_READONLY,
+    NAUTILITE_DENY,
+    NAUTILITE_TMPFS,
+    NAUTILITE_NOEXEC
+};
+
+struct nautilite_fs_rule {
+    enum nautilite_fs_action action;
+    const char* path;
+};
+
+struct nautilite_filesystem {
+    struct nautilite_fs_rule* rules;
+    size_t count;
+};
+
 struct nautilite_options {
     struct nautilite_namespaces namespaces;
     struct nautilite_limits limits;
+    const struct nautilite_filesystem* filesystem;
 };
 
 
