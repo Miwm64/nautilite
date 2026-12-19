@@ -91,11 +91,24 @@ cleanup_cgroup:
 static _Noreturn void child_run(const char* path, char* const argv[],
                                 const struct nautilite_options* options, const char* root,
                                 int pipe_write_fd) {
+    char cwd[PATH_MAX];
+    const bool relative = path[0] != '/';
+    if (options->filesystem && !getcwd(cwd, sizeof(cwd))) {
+        if (relative)
+            child_fail(pipe_write_fd,
+                       (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
+        cwd[0] = '\0';
+    }
+
     if (setup_namespaces(&options->namespaces) == -1 ||
         (options->filesystem &&
          setup_filesystem(root, options->filesystem, options->namespaces.pid) == -1)) {
         child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP, .error = errno});
     }
+
+    // Resolve the original directory inside the new root only.
+    if (options->filesystem && cwd[0] && chdir(cwd) == -1 && relative)
+        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
 
     execve(path, argv, NULL);
     child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});

@@ -26,6 +26,22 @@ run() {
     ASAN_OPTIONS=detect_leaks=0 unshare -Urnm "$binary" -c "$base/config" "$@"
 }
 binary=$1
+ln -s /bin/sh "$base/ro/shell"
+(
+    cd "$base/ro"
+    run ./shell -ec 'test "$PWD" = "$1"; test -f marker; if touch write; then exit 1; fi' sh "$PWD"
+)
+(
+    cd "$base/rw"
+    run /bin/sh -c 'touch relative'
+    test -f relative
+)
+mkdir "$base/hidden-dir"
+(
+    cd "$base/hidden-dir"
+    run /bin/sh -c 'test "$PWD" = /'
+    run bin/true && exit 1 || test "$?" = 127
+)
 cp /proc/self/mountinfo "$base/before"
 for pass in 1 2; do
     run /bin/sh -ec '
