@@ -4,7 +4,6 @@ import sys
 import pytest
 
 
-@pytest.mark.privileged
 def test_pids_limit(run_nautilite, make_config):
     if not os.access("/sys/fs/cgroup/nautilite", os.W_OK):
         pytest.skip("Requires a writable Nautilite cgroup")

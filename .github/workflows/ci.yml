@@ -59,6 +59,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/test_summary.py "$RUNNER_TEMP/results.xml" >> "$GITHUB_STEP_SUMMARY"
 
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pytest
+      - run: make test-integration PYTHON=/usr/bin/python3
+
   sanitizers:
     name: Sanitizers (clang-18, Debug)
     runs-on: ubuntu-24.04

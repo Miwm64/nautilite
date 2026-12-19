@@ -63,10 +63,8 @@ check: format-check lint build
 run: build
 	@$(BUILD_DIR)/nautilite $(ARGS)
 
-.PHONY: test-integration test-privileged
-
+.PHONY: test-integration
 PYTHON ?= python3
-test-integration: MARKERS = not privileged
-test-privileged: MARKERS = privileged
-test-integration test-privileged: build
-	NAUTILITE_BIN="$(abspath $(BUILD_DIR)/nautilite)" $(PYTHON) -m pytest -m "$(MARKERS)" $(PYTEST_ARGS)
+
+test-integration: build
+	NAUTILITE_BIN="$(abspath $(BUILD_DIR)/nautilite)" $(PYTHON) -m pytest -rs $(PYTEST_ARGS)

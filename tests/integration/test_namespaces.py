@@ -1,14 +1,11 @@
 import os
 import subprocess
 
-import pytest
 
-
-@pytest.mark.privileged
-def test_uts_namespace(nautilite, make_config):
+def test_uts_namespace(nautilite, unshare, make_config):
     config = make_config("namespaces.uts = true")
     child = subprocess.check_output([
-        "unshare", "--map-current-user", "--keep-caps",
+        *unshare("-u"),
         nautilite, "-c", config, "/usr/bin/readlink", "/proc/self/ns/uts",
     ], text=True, timeout=5)
 

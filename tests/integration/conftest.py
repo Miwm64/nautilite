@@ -34,3 +34,15 @@ def make_config(tmp_path):
         return path
 
     return create
+
+
+@pytest.fixture
+def unshare():
+    def require(flags):
+        command = ["unshare", "--map-current-user", "--keep-caps"]
+        probe = subprocess.run([*command, flags, "true"], capture_output=True, text=True)
+        if probe.returncode:
+            pytest.skip(probe.stderr.strip())
+        return command
+
+    return require
