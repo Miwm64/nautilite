@@ -67,6 +67,7 @@ int begin_supervision(struct supervision* state) {
 
 int wait_process(pid_t pid, bool reap_all, int* status, const struct supervision* state) {
     for (;;) {
+        // Namespace init also reaps adopted children.
         const pid_t done = waitpid(reap_all ? -1 : pid, status, WNOHANG);
         if (done == pid) {
             return 0;

@@ -90,6 +90,7 @@ static bool conflicts(const struct nautilite_fs_rule* a, const struct nautilite_
                (a->action != NAUTILITE_NOEXEC && b->action != NAUTILITE_NOEXEC);
     }
 
+    // Check the shorter path as the potential parent.
     if (strlen(a->path) > strlen(b->path)) {
         return conflicts(b, a);
     }

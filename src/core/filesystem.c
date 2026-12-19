@@ -161,6 +161,7 @@ static int apply_rule(const struct nautilite_fs_rule* rules, size_t i) {
     const struct nautilite_fs_rule* rule = &rules[i];
     uint64_t flags = 0;
     bool host = false;
+    // The nearest mount determines the backing directory. Noexec carries down.
     for (size_t j = 0; j < i; ++j) {
         if (!beneath(rule->path, rules[j].path)) {
             continue;
@@ -222,6 +223,7 @@ static int prepare_root(const char* root, const struct nautilite_filesystem* fs,
         return setup_error(report, "allocate rules for", root);
     }
     memcpy(rules, fs->rules, fs->count * sizeof(*rules));
+    // Apply parent mounts before their descendants.
     qsort(rules, fs->count, sizeof(*rules), compare_rules);
     int rc = 0;
     static const char* const operations[] = {[NAUTILITE_ALLOW] = "bind mount",

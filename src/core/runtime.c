@@ -83,6 +83,7 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         goto cleanup_cgroup;
     }
 
+    // Successful execve closes the write end in the command process.
     int pipefd[2];
     if (pipe2(pipefd, O_CLOEXEC) == -1) {
         goto cleanup_root;
