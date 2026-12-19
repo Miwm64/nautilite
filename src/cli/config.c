@@ -45,12 +45,15 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
             }
             if (strcmp(key, "memory_bytes") == 0)
                 config->limits.memory_bytes = (uint64_t)value->u.int64;
-            else if (strcmp(key, "pids_max") == 0) {
+            else if (strcmp(key, "pids_max") == 0 || strcmp(key, "cpu_percent") == 0) {
                 if (value->u.int64 > INT_MAX) {
-                    warnx("%s: limits.pids_max exceeds %d", path, INT_MAX);
+                    warnx("%s: limits.%s exceeds %d", path, key, INT_MAX);
                     return -1;
                 }
-                config->limits.pids_max = (int)value->u.int64;
+                if (strcmp(key, "pids_max") == 0)
+                    config->limits.pids_max = (int)value->u.int64;
+                else
+                    config->limits.cpu_percent = (int)value->u.int64;
             } else {
                 warnx("%s: unknown key '%s.%s'", path, name, key);
                 return -1;

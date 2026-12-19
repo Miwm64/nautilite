@@ -91,6 +91,7 @@ int main(int argc, char** argv) {
         .limits = {
             .ram_size_max = config.limits.memory_bytes,
             .pids_max = config.limits.pids_max,
+            .cpu_percent = config.limits.cpu_percent,
         }
     };
     struct nautilite_result result;

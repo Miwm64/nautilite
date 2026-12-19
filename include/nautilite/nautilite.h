@@ -1,6 +1,7 @@
 #ifndef NAUTILITE_H
 #define NAUTILITE_H
 #include <stdbool.h>
+#include <stdint.h>
 
 enum termination_type { TERMINATION_EXITED, TERMINATION_SIGNALED };
 
@@ -23,6 +24,7 @@ struct nautilite_namespaces {
 struct nautilite_limits {
     uint64_t ram_size_max;
     int pids_max;
+    int cpu_percent;
 };
 
 struct nautilite_options {

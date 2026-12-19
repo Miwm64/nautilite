@@ -14,6 +14,7 @@ struct nautilite_config {
     struct {
         uint64_t memory_bytes;
         int pids_max;
+        int cpu_percent;
     } limits;
 };
 

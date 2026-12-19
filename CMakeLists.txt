@@ -20,6 +20,7 @@ add_library(nautilite_core STATIC
     src/core/runtime.c
     src/core/error_pipe.c
     src/core/process.c
+    src/core/cgroup.c
 
     src/core/internal.h
 )
