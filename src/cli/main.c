@@ -11,6 +11,7 @@
 
 enum nautilite_exit_code {
     NAUTILITE_USAGE = 2,
+    NAUTILITE_TIMEOUT = 124,
     NAUTILITE_RUNTIME_ERROR = 125,
     NAUTILITE_CANNOT_EXEC = 126,
     NAUTILITE_NOT_FOUND = 127,
@@ -137,6 +138,10 @@ int main(int argc, char** argv) {
         return report_error(command[0], &result);
     }
 
+    if (result.timed_out) {
+        warnx("timed out after %d ms", run_options.limits.timeout_ms);
+        return NAUTILITE_TIMEOUT;
+    }
     if (result.type == TERMINATION_SIGNALED) {
         // Follow the shell convention for signal termination.
         return result.value + 128;

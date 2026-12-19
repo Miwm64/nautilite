@@ -24,3 +24,11 @@ def test_inherited_fd(run_nautilite, tmp_path):
         result = run_nautilite("/bin/test", "!", "-e", f"/proc/self/fd/{fd}", pass_fds=(fd,))
 
     assert result.returncode == 0
+
+
+def test_timeout(run_nautilite, make_config):
+    config = make_config("limits.timeout_ms = 100")
+    result = run_nautilite("-c", config, "/bin/sh", "-c", "sleep 10 & wait")
+
+    assert result.returncode == 124
+    assert "timed out" in result.stderr

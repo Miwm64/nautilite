@@ -24,11 +24,16 @@ pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd);
 struct supervision {
     sigset_t watched, original;
     struct sigaction saved[5];
+    int64_t start_ns;
+    int timeout_ms;
+    bool own_group;
 };
 
+int64_t monotonic_ns(void);
 int begin_supervision(struct supervision* state);
 void end_supervision(const struct supervision* state);
-int wait_process(pid_t pid, bool reap_all, int* status, const struct supervision* state);
+int wait_process(pid_t pid, int* status, const struct supervision* state,
+                 struct nautilite_result* result);
 
 int setup_security(const struct nautilite_security* security, struct child_error* report);
 

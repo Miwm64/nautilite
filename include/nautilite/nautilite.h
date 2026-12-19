@@ -17,6 +17,7 @@ struct nautilite_result {
     int value;
     enum nautilite_failure failure;
     char detail[NAUTILITE_DETAIL_SIZE];
+    bool timed_out;
 };
 
 struct nautilite_namespaces {
@@ -32,6 +33,7 @@ struct nautilite_limits {
     uint64_t ram_size_max;
     int pids_max;
     int cpu_percent;
+    int timeout_ms;
 };
 
 enum nautilite_fs_action {
