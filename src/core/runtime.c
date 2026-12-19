@@ -41,13 +41,13 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
 }
 
 static _Noreturn void child_run(const char* path, char* const argv[],
-    const struct nautilite_namespaces* ns, int pipe_write_fd) {
+                                const struct nautilite_namespaces* ns, int pipe_write_fd) {
     if (setup_namespaces(ns) == -1) {
-        child_fail(pipe_write_fd, NAUTILITE_SETUP, errno);
+        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP, .error = errno});
     }
 
     execve(path, argv, NULL);
-    child_fail(pipe_write_fd, NAUTILITE_EXEC, errno);
+    child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
 }
 
 static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd) {

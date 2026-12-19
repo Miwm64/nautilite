@@ -6,7 +6,12 @@
 #include <nautilite/nautilite.h>
 
 
-_Noreturn void child_fail(int fd, enum nautilite_failure stage, int error);
+struct child_error {
+    enum nautilite_failure stage;
+    int error;
+};
+
+_Noreturn void child_fail(int fd, struct child_error report);
 int read_child_error(int fd, enum nautilite_failure* stage);
 
 // Returns the child's PID in the parent, 0 in the child, or -1 on error.

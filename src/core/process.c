@@ -14,10 +14,7 @@
 static uint64_t namespace_flags(const struct nautilite_namespaces* ns);
 
 pid_t create_process(const struct nautilite_namespaces* ns) {
-    struct clone_args args = {
-        .flags = namespace_flags(ns),
-        .exit_signal = SIGCHLD
-    };
+    struct clone_args args = {.flags = namespace_flags(ns), .exit_signal = SIGCHLD};
     const long res = syscall(SYS_clone3, &args, sizeof(args));
 
     return (pid_t)res;
@@ -52,6 +49,6 @@ static uint64_t namespace_flags(const struct nautilite_namespaces* ns) {
     if (ns->mnt) {
         flags |= CLONE_NEWNS;
     }
-    fprintf(stderr, "flags: 0x%" PRIx64 "\n", flags);
+
     return flags;
 }

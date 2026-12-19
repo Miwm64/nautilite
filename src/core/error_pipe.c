@@ -5,15 +5,9 @@
 
 #include "internal.h"
 
-struct child_error {
-    enum nautilite_failure stage;
-    int error;
-};
-
 _Static_assert(sizeof(struct child_error) <= PIPE_BUF, "child error must fit in one atomic write");
 
-_Noreturn void child_fail(int fd, enum nautilite_failure stage, int error) {
-    const struct child_error report = {stage, error};
+_Noreturn void child_fail(int fd, struct child_error report) {
     while (write(fd, &report, sizeof(report)) == -1 && errno == EINTR) {
     }
     _exit(EXIT_FAILURE);
