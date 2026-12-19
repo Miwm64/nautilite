@@ -2,6 +2,7 @@
 #define INTERNAL_H
 
 #include <linux/limits.h>
+#include <signal.h>
 #include <sys/types.h>
 
 #include <nautilite/nautilite.h>
@@ -19,10 +20,14 @@ int read_child_error(int fd, struct nautilite_result* result);
 // Returns the child's PID in the parent, 0 in the child, or -1 on error.
 pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd);
 
-// Waits for the child, retrying on EINTR.
-// Stores the wait status and returns 0 on success, -1 on failure.
-int wait_process(pid_t pid, int* status);
+struct supervision {
+    sigset_t watched, original;
+    struct sigaction saved[5];
+};
 
+int begin_supervision(struct supervision* state);
+void end_supervision(const struct supervision* state);
+int wait_process(pid_t pid, int* status, const struct supervision* state);
 
 int setup_security(const struct nautilite_security* security, struct child_error* report);
 
