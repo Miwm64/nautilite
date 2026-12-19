@@ -104,7 +104,8 @@ static _Noreturn void child_run(const char* path, char* const argv[],
     struct child_error report = {.stage = NAUTILITE_SETUP, .detail = "make '/' private"};
     if (setup_namespaces(&options->namespaces) == -1 ||
         (options->filesystem &&
-         setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1)) {
+         setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1) ||
+        setup_security(&options->security, &report) == -1) {
         report.error = errno;
         child_fail(pipe_write_fd, report);
     }

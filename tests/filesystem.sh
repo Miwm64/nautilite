@@ -23,7 +23,7 @@ TOML
 
 # LeakSanitizer cannot inspect processes in the nested user namespace.
 run() {
-    ASAN_OPTIONS=detect_leaks=0 unshare -Urnm "$binary" -c "$base/config" "$@"
+    ASAN_OPTIONS=detect_leaks=0 unshare --map-current-user --keep-caps -nm "$binary" -c "$base/config" "$@"
 }
 binary=$1
 ln -s /bin/sh "$base/ro/shell"
@@ -75,10 +75,9 @@ run /bin/true 2>"$base/error" && exit 1 || test "$?" = 125
 grep -Fq "bind mount '$base/missing'" "$base/error"
 cmp "$base/before" /proc/self/mountinfo
 
-# unshare maps the test process to UID 0, as in a sudo invocation.
 cat >"$base/config" <<TOML
 namespaces.mnt = true
 filesystem.tmpfs = ["~/sandbox-test"]
 TOML
 SUDO_UID=$(id -u) run /bin/sh -c 'test -d "$1/sandbox-test"' sh "$(getent passwd "$(id -u)" | cut -d: -f6)"
-SUDO_UID=invalid run /bin/true && exit 1 || test "$?" = 2
+SUDO_UID=invalid unshare -Ur "$binary" -c "$base/config" /bin/true && exit 1 || test "$?" = 2

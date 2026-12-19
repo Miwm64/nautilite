@@ -18,6 +18,7 @@ endif()
 
 add_library(nautilite_core STATIC
     src/core/runtime.c
+    src/core/security.c
     src/core/filesystem.c
     src/core/error_pipe.c
     src/core/process.c
@@ -26,7 +27,7 @@ add_library(nautilite_core STATIC
     src/core/internal.h
 )
 
-set_source_files_properties(src/core/runtime.c src/core/filesystem.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
+set_source_files_properties(src/core/security.c src/core/runtime.c src/core/filesystem.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
 
 add_library(nautilite::core ALIAS nautilite_core)
 
