@@ -64,15 +64,12 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     }
 
 cleanup_cgroup:
-    {
+    if (cg.fd >= 0) {
         const int saved_errno = errno;
-        if (cg.fd >= 0) {
-            destroy_cgroup(&cg);
-        }
-
+        destroy_cgroup(&cg);
         errno = saved_errno;
-        return -1;
     }
+    return -1;
 }
 
 static _Noreturn void child_run(const char* path, char* const argv[],
