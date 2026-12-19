@@ -241,8 +241,19 @@ static int prepare_root(const char* root, const struct nautilite_filesystem* fs,
     return rc;
 }
 
+static int mount_proc(const char* target, struct child_error* report) {
+    if (mount("proc", target, "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) == -1) {
+        return setup_error(report, "mount procfs at", "/proc");
+    }
+    return 0;
+}
+
 int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid,
                      struct child_error* report) {
+    if (!fs) {
+        return pid ? mount_proc("/proc", report) : 0;
+    }
+
     // Sandbox parents must remain traversable after dropping the launcher identity.
     const mode_t mask = umask(0022);
     const int rc = prepare_root(root, fs, report);
@@ -251,9 +262,13 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bo
         return -1;
     }
 
-    if (pid && (mkdir("proc", 0555) == -1 ||
-                mount("proc", "proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) == -1)) {
-        return setup_error(report, "mount procfs at", "/proc");
+    if (pid) {
+        if (mkdir("proc", 0555) == -1) {
+            return setup_error(report, "create directory", "/proc");
+        }
+        if (mount_proc("proc", report) == -1) {
+            return -1;
+        }
     }
 
     if (mkdir(".old_root", 0700) == -1 || syscall(SYS_pivot_root, ".", ".old_root") == -1) {

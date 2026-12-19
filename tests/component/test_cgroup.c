@@ -121,12 +121,12 @@ static void clone_flags(void** state) {
     (void)state;
     const struct nautilite_namespaces ns = {.pid = true};
     assert_int_equal(create_process(&ns, -1), 42);
-    assert_int_equal(captured.flags, CLONE_NEWPID);
+    assert_int_equal(captured.flags, CLONE_NEWPID | CLONE_NEWNS);
     assert_int_equal(captured.exit_signal, SIGCHLD);
     const int fds[] = {0, 7};
     for (size_t i = 0; i < 2; ++i) {
         assert_int_equal(create_process(&ns, fds[i]), 42);
-        assert_int_equal(captured.flags, CLONE_NEWPID | CLONE_INTO_CGROUP);
+        assert_int_equal(captured.flags, CLONE_NEWPID | CLONE_NEWNS | CLONE_INTO_CGROUP);
         assert_int_equal(captured.cgroup, fds[i]);
     }
 }

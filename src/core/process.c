@@ -109,7 +109,7 @@ static uint64_t namespace_flags(const struct nautilite_namespaces* ns) {
     if (ns->net) {
         flags |= CLONE_NEWNET;
     }
-    if (ns->mnt) {
+    if (ns->mnt || ns->pid) {
         flags |= CLONE_NEWNS;
     }
 

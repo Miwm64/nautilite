@@ -20,6 +20,7 @@ struct nautilite_result {
 };
 
 struct nautilite_namespaces {
+    // PID isolation also creates a private mount namespace for /proc.
     bool pid;
     bool uts;
     bool net;
