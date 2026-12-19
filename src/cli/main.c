@@ -127,6 +127,8 @@ int main(int argc, char** argv) {
             warn("cannot run %s: %s", command[0], result.detail);
         else if (result.failure == NAUTILITE_EXEC)
             warn("execve '%s'", command[0]);
+        else if (result.detail[0])
+            warn("%s", result.detail);
         else
             warn("cannot run %s", command[0]);
         return code;

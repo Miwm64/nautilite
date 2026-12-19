@@ -17,6 +17,13 @@ static int setup_namespaces(const struct nautilite_namespaces* ns);
 static bool has_limits(const struct nautilite_limits* limits);
 
 
+static void runtime_detail(struct nautilite_result* result, const char* operation,
+                           const char* path) {
+    const int error = errno;
+    snprintf(result->detail, sizeof(result->detail), "%s%s", operation, path);
+    errno = error;
+}
+
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options,
                   struct nautilite_result* result) {
     result->detail[0] = '\0';
@@ -31,11 +38,15 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     int rc = -1;
     struct nautilite_cgroup cg = {.fd = -1};
     if (has_limits(&options->limits)) {
-        if (create_cgroup(&cg) == -1)
+        if (create_cgroup(&cg) == -1) {
+            runtime_detail(result, "create cgroup ", cg.path);
             return -1;
+        }
 
-        if (configure_cgroup(&cg, &options->limits) == -1)
+        if (configure_cgroup(&cg, &options->limits) == -1) {
+            runtime_detail(result, "configure cgroup ", cg.path);
             goto cleanup_cgroup;
+        }
     }
 
     if (options->filesystem && !mkdtemp(root))
@@ -49,6 +60,7 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
     const pid_t pid = create_process(&options->namespaces, cg.fd);
     switch (pid) {
     case -1: {
+        runtime_detail(result, "clone3", "");
         const int saved_errno = errno;
         close(pipefd[1]);
         close(pipefd[0]);
