@@ -44,6 +44,38 @@ static uint32_t sudo_id(const char* name) {
     return value < UINT32_MAX ? (uint32_t)value : 0;
 }
 
+static struct nautilite_options make_options(const struct nautilite_config* config) {
+    return (struct nautilite_options){
+        .environment = config->environment,
+        .security = config->security,
+        .filesystem = config->filesystem,
+        .namespaces = {config->namespaces.pid, config->namespaces.uts, config->namespaces.net,
+                       config->namespaces.mnt},
+        .limits = {.ram_size_max = config->limits.memory_bytes,
+                   .pids_max = config->limits.pids_max,
+                   .cpu_percent = config->limits.cpu_percent},
+    };
+}
+
+static int report_error(const char* command, const struct nautilite_result* result) {
+    if (result->failure == NAUTILITE_SETUP) {
+        warn("child setup failed: %s", result->detail);
+        return NAUTILITE_RUNTIME_ERROR;
+    }
+    const int code =
+        result->failure == NAUTILITE_EXEC ? error_exit_code(errno) : NAUTILITE_RUNTIME_ERROR;
+    if (result->failure == NAUTILITE_EXEC && result->detail[0]) {
+        warn("cannot run %s: %s", command, result->detail);
+    } else if (result->failure == NAUTILITE_EXEC) {
+        warn("execve '%s'", command);
+    } else if (result->detail[0]) {
+        warn("%s", result->detail);
+    } else {
+        warn("cannot run %s", command);
+    }
+    return code;
+}
+
 int main(int argc, char** argv) {
     static const struct option options[] = {
         {"help", no_argument, NULL, 'h'},
@@ -99,42 +131,13 @@ int main(int argc, char** argv) {
         config.security.set_identity = true;
     }
 
-    struct nautilite_options run_options = {.environment = config.environment,
-                                            .security = config.security,
-                                            .filesystem = config.filesystem,
-                                            .namespaces =
-                                                {
-                                                    config.namespaces.pid,
-                                                    config.namespaces.uts,
-                                                    config.namespaces.net,
-                                                    config.namespaces.mnt,
-                                                },
-                                            .limits = {
-                                                .ram_size_max = config.limits.memory_bytes,
-                                                .pids_max = config.limits.pids_max,
-                                                .cpu_percent = config.limits.cpu_percent,
-                                            }};
+    const struct nautilite_options run_options = make_options(&config);
     struct nautilite_result result;
 
     const int rc = nautilite_run(command[0], command, &run_options, &result);
     free_config(&config);
     if (rc == -1) {
-        if (result.failure == NAUTILITE_SETUP) {
-            warn("child setup failed: %s", result.detail);
-            return NAUTILITE_RUNTIME_ERROR;
-        }
-        const int code =
-            result.failure == NAUTILITE_EXEC ? error_exit_code(errno) : NAUTILITE_RUNTIME_ERROR;
-        if (result.failure == NAUTILITE_EXEC && result.detail[0]) {
-            warn("cannot run %s: %s", command[0], result.detail);
-        } else if (result.failure == NAUTILITE_EXEC) {
-            warn("execve '%s'", command[0]);
-        } else if (result.detail[0]) {
-            warn("%s", result.detail);
-        } else {
-            warn("cannot run %s", command[0]);
-        }
-        return code;
+        return report_error(command[0], &result);
     }
 
     if (result.type == TERMINATION_SIGNALED) {
