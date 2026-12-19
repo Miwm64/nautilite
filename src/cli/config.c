@@ -237,7 +237,7 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
                 return -1;
             }
             if (strcmp(key, "memory_bytes") == 0) {
-                config->limits.memory_bytes = (uint64_t)value->u.int64;
+                config->limits.ram_size_max = (uint64_t)value->u.int64;
             } else if (strcmp(key, "pids_max") == 0 || strcmp(key, "cpu_percent") == 0) {
                 if (value->u.int64 > INT_MAX) {
                     warnx("%s: limits.%s exceeds %d", path, key, INT_MAX);

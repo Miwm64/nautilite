@@ -49,11 +49,8 @@ static struct nautilite_options make_options(const struct nautilite_config* conf
         .environment = config->environment,
         .security = config->security,
         .filesystem = config->filesystem,
-        .namespaces = {config->namespaces.pid, config->namespaces.uts, config->namespaces.net,
-                       config->namespaces.mnt},
-        .limits = {.ram_size_max = config->limits.memory_bytes,
-                   .pids_max = config->limits.pids_max,
-                   .cpu_percent = config->limits.cpu_percent},
+        .namespaces = config->namespaces,
+        .limits = config->limits,
     };
 }
 
