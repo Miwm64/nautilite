@@ -141,6 +141,10 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
     }
 
     if (environment) {
+        if (config->environment) {
+            warnx("%s: duplicate environment table", path);
+            return -1;
+        }
         config->environment = (char**)calloc((size_t)table->u.tab.size + 1, sizeof(char*));
         if (!config->environment) {
             warn("allocate environment");

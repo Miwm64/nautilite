@@ -145,6 +145,7 @@ static void invalid(void** state) {
         "[limits",
         "[unknown]",
         "environment=1",
+        "[environment]\nA='a'\n[environment]\nB='b'",
         "environment.A=1",
         "environment.A=true",
         "environment.A=[]",
