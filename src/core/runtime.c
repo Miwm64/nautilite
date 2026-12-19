@@ -17,6 +17,11 @@ static bool has_limits(const struct nautilite_limits* limits);
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options,
                   struct nautilite_result* result) {
     result->failure = NAUTILITE_RUNTIME;
+    if (options->filesystem) {
+        result->failure = NAUTILITE_SETUP;
+        errno = ENOTSUP;
+        return -1;
+    }
 
     struct nautilite_cgroup cg = {.fd = -1};
     if (has_limits(&options->limits)) {

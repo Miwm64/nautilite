@@ -76,11 +76,13 @@ int main(int argc, char** argv) {
     }
     const char* unsupported = unsupported_setting(&config);
     if (unsupported) {
+        free_config(&config);
         warnx("%s: unsupported setting '%s'", path, unsupported);
         return NAUTILITE_USAGE;
     }
 
-    struct nautilite_options run_options = {.namespaces =
+    struct nautilite_options run_options = {.filesystem = config.filesystem,
+                                            .namespaces =
                                                 {
                                                     config.namespaces.pid,
                                                     config.namespaces.uts,
@@ -94,7 +96,9 @@ int main(int argc, char** argv) {
                                             }};
     struct nautilite_result result;
 
-    if (nautilite_run(command[0], command, &run_options, &result) == -1) {
+    const int rc = nautilite_run(command[0], command, &run_options, &result);
+    free_config(&config);
+    if (rc == -1) {
         if (result.failure == NAUTILITE_SETUP) {
             warn("namespace setup failed");
             return NAUTILITE_RUNTIME_ERROR;
