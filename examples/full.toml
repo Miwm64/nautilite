@@ -1,0 +1,26 @@
+[namespaces]
+pid = true
+mnt = true
+net = true
+uts = true
+
+[filesystem]
+readonly = ["~/nautilite-demo/input"]
+deny = ["~/nautilite-demo/input/private"]
+allow = ["~/nautilite-demo/output"]
+noexec = ["~/nautilite-demo/output"]
+tmpfs = ["/tmp"]
+
+[limits]
+timeout_ms = 2000
+memory_bytes = 268435456
+cpu_percent = 50
+pids_max = 16
+
+[environment]
+PATH = "/usr/bin:/bin"
+LANG = "C"
+
+[security]
+uid = 1000
+gid = 1000
