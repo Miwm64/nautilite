@@ -132,7 +132,7 @@ static _Noreturn void child_run(const char* path, char* const argv[],
         child_fail(pipe_write_fd, report);
     }
 
-    execve(path, argv, NULL);
+    execve(path, argv, options->environment);
     child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
 }
 

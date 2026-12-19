@@ -20,6 +20,7 @@ struct nautilite_config {
     } limits;
     struct nautilite_filesystem* filesystem;
     struct nautilite_security security;
+    char** environment;
 };
 
 void free_config(struct nautilite_config* config);

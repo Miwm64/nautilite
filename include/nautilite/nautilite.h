@@ -61,6 +61,7 @@ struct nautilite_options {
     struct nautilite_limits limits;
     const struct nautilite_filesystem* filesystem;
     struct nautilite_security security;
+    char* const* environment;
 };
 
 

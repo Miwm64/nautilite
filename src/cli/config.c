@@ -11,6 +11,14 @@
 #include "config.h"
 
 void free_config(struct nautilite_config* config) {
+    if (config->environment) {
+        for (size_t i = 0; config->environment[i]; ++i) {
+            free(config->environment[i]);
+        }
+        free(config->environment);
+        config->environment = NULL;
+    }
+
     struct nautilite_filesystem* fs = config->filesystem;
     if (!fs)
         return;
@@ -120,17 +128,25 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
                        struct nautilite_config* config) {
     const bool namespaces = strcmp(name, "namespaces") == 0;
     const bool filesystem = strcmp(name, "filesystem") == 0;
+    const bool environment = strcmp(name, "environment") == 0;
     const bool security = strcmp(name, "security") == 0;
     if (security && (table->type != TOML_TABLE || table->u.tab.size != 2)) {
         warnx("%s: security requires uid and gid", path);
         return -1;
     }
-    if ((!security && !namespaces && !filesystem && strcmp(name, "limits") != 0) ||
+    if ((!environment && !security && !namespaces && !filesystem && strcmp(name, "limits") != 0) ||
         table->type != TOML_TABLE) {
         warnx("%s: unknown or invalid table '%s'", path, name);
         return -1;
     }
 
+    if (environment) {
+        config->environment = calloc((size_t)table->u.tab.size + 1, sizeof(char*));
+        if (!config->environment) {
+            warn("allocate environment");
+            return -1;
+        }
+    }
     if (filesystem && !config->filesystem) {
         config->filesystem = calloc(1, sizeof(*config->filesystem));
         if (!config->filesystem)
@@ -143,7 +159,24 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
             warnx("%s: invalid key in '%s'", path, name);
             return -1;
         }
-        if (security) {
+        if (environment) {
+            if (!*key || strchr(key, '=') || value->type != TOML_STRING ||
+                strlen(value->u.s) != (size_t)value->u.str.len) {
+                warnx("%s: invalid environment entry '%s'", path, key);
+                return -1;
+            }
+            const size_t key_len = strlen(key);
+            const size_t value_len = strlen(value->u.s);
+            char* entry = malloc(key_len + value_len + 2);
+            if (!entry) {
+                warn("allocate environment entry");
+                return -1;
+            }
+            memcpy(entry, key, key_len);
+            entry[key_len] = '=';
+            memcpy(entry + key_len + 1, value->u.s, value_len + 1);
+            config->environment[i] = entry;
+        } else if (security) {
             if (value->type != TOML_INT64 || value->u.int64 <= 0 || value->u.int64 >= UINT32_MAX ||
                 (strcmp(key, "uid") && strcmp(key, "gid"))) {
                 warnx("%s: invalid security.%s (expected non-root uid and gid)", path, key);

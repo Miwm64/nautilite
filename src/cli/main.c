@@ -98,7 +98,8 @@ int main(int argc, char** argv) {
         config.security.set_identity = true;
     }
 
-    struct nautilite_options run_options = {.security = config.security,
+    struct nautilite_options run_options = {.environment = config.environment,
+                                            .security = config.security,
                                             .filesystem = config.filesystem,
                                             .namespaces =
                                                 {

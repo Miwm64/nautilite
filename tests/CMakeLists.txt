@@ -52,3 +52,7 @@ foreach(case IN ITEMS ordinary namespace identity)
              $<TARGET_FILE:nautilite> $<TARGET_FILE:check_security> ${case})
     set_tests_properties(security.${case} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 10)
 endforeach()
+
+add_test(NAME environment.exec COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/environment.sh"
+         $<TARGET_FILE:nautilite>)
+set_tests_properties(environment.exec PROPERTIES TIMEOUT 5)
