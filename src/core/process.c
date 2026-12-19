@@ -13,8 +13,16 @@
 
 static uint64_t namespace_flags(const struct nautilite_namespaces* ns);
 
-pid_t create_process(const struct nautilite_namespaces* ns) {
-    struct clone_args args = {.flags = namespace_flags(ns), .exit_signal = SIGCHLD};
+pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd) {
+    struct clone_args args = {
+        .flags = namespace_flags(ns),
+        .exit_signal = SIGCHLD
+    };
+    if (cgroup_fd >= 0) {
+        args.flags |= CLONE_INTO_CGROUP;
+        args.cgroup = (uint64_t)cgroup_fd;
+    }
+
     const long res = syscall(SYS_clone3, &args, sizeof(args));
 
     return (pid_t)res;

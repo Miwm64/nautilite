@@ -20,7 +20,7 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         return -1;
     }
 
-    const pid_t pid = create_process(&options->namespaces);
+    const pid_t pid = create_process(&options->namespaces, -1);
     switch (pid) {
     case -1: {
         const int saved_errno = errno;
