@@ -83,7 +83,7 @@ static char* expand_path(const toml_datum_t* value) {
     return strdup(path);
 }
 
-static bool conflicts(const struct nautilite_fs_rule* a, const struct nautilite_fs_rule* b) {
+static bool rules_conflict(const struct nautilite_fs_rule* a, const struct nautilite_fs_rule* b) {
     if (strcmp(a->path, b->path) == 0) {
         return a->action == b->action || a->action == NAUTILITE_DENY ||
                b->action == NAUTILITE_DENY ||
@@ -92,7 +92,7 @@ static bool conflicts(const struct nautilite_fs_rule* a, const struct nautilite_
 
     // Check the shorter path as the potential parent.
     if (strlen(a->path) > strlen(b->path)) {
-        return conflicts(b, a);
+        return rules_conflict(b, a);
     }
     size_t len = strlen(a->path);
     if (strncmp(a->path, b->path, len) != 0 || b->path[len] != '/') {
@@ -131,7 +131,7 @@ static int parse_rules(struct nautilite_filesystem* fs, const char* key,
         }
         struct nautilite_fs_rule rule = {.action = (enum nautilite_fs_action)action, .path = path};
         for (size_t j = 0; j < fs->count; ++j) {
-            if (conflicts(&rules[j], &rule)) {
+            if (rules_conflict(&rules[j], &rule)) {
                 free(path);
                 return -1;
             }

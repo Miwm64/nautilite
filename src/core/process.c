@@ -27,11 +27,11 @@ pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd) {
 
 static const int signals[] = {SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGCHLD};
 
-static void caught(int signo) {
+static void signal_handler(int signo) {
     (void)signo;
 }
 
-static void restore(const struct supervision* state, size_t count) {
+static void restore_signals(const struct supervision* state, size_t count) {
     const int error = errno;
     while (count > 0) {
         --count;
@@ -42,7 +42,7 @@ static void restore(const struct supervision* state, size_t count) {
 }
 
 void end_supervision(const struct supervision* state) {
-    restore(state, sizeof(signals) / sizeof(signals[0]));
+    restore_signals(state, sizeof(signals) / sizeof(signals[0]));
 }
 
 int begin_supervision(struct supervision* state) {
@@ -54,11 +54,11 @@ int begin_supervision(struct supervision* state) {
     }
 
     // PID 1 accepts forwarded signals only with a handler installed.
-    struct sigaction action = {.sa_handler = caught, .sa_flags = SA_NOCLDSTOP};
+    struct sigaction action = {.sa_handler = signal_handler, .sa_flags = SA_NOCLDSTOP};
     sigemptyset(&action.sa_mask);
     for (size_t i = 0; i < sizeof(signals) / sizeof(signals[0]); ++i) {
         if (sigaction(signals[i], &action, &state->saved[i]) == -1) {
-            restore(state, i);
+            restore_signals(state, i);
             return -1;
         }
     }

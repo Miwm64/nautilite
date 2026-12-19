@@ -109,18 +109,18 @@ static int mount_system(struct child_error* report) {
     return 0;
 }
 
-static bool beneath(const char* path, const char* parent) {
+static bool is_beneath(const char* path, const char* parent) {
     size_t n = strlen(parent);
     return strncmp(path, parent, n) == 0 && (!path[n] || path[n] == '/');
 }
 
 static bool reserved(const char* path) {
     for (size_t i = 0; system_dirs[i]; ++i) {
-        if (beneath(path, system_dirs[i])) {
+        if (is_beneath(path, system_dirs[i])) {
             return true;
         }
     }
-    return beneath(path, "/proc") || beneath(path, "/.old_root");
+    return is_beneath(path, "/proc") || is_beneath(path, "/.old_root");
 }
 
 static int compare_rules(const void* lhs, const void* rhs) {
@@ -163,7 +163,7 @@ static int apply_rule(const struct nautilite_fs_rule* rules, size_t i) {
     bool host = false;
     // The nearest mount determines the backing directory. Noexec carries down.
     for (size_t j = 0; j < i; ++j) {
-        if (!beneath(rule->path, rules[j].path)) {
+        if (!is_beneath(rule->path, rules[j].path)) {
             continue;
         }
         enum nautilite_fs_action parent = rules[j].action;

@@ -15,7 +15,7 @@ static _Noreturn void child_run(const char* path, char* const argv[],
                                 int pipe_write_fd, const struct supervision* state);
 static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd,
                       const struct supervision* state);
-static int setup_namespaces(const struct nautilite_namespaces* ns);
+static int make_mounts_private(const struct nautilite_namespaces* ns);
 static bool has_limits(const struct nautilite_limits* limits);
 
 
@@ -180,7 +180,7 @@ static _Noreturn void child_run(const char* path, char* const argv[],
     }
 
     struct child_error report = {.stage = NAUTILITE_SETUP, .detail = "make '/' private"};
-    if (setup_namespaces(&options->namespaces) == -1 ||
+    if (make_mounts_private(&options->namespaces) == -1 ||
         (options->filesystem &&
          setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1) ||
         setup_security(&options->security, &report) == -1) {
@@ -234,7 +234,7 @@ static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_
 }
 
 
-static int setup_namespaces(const struct nautilite_namespaces* ns) {
+static int make_mounts_private(const struct nautilite_namespaces* ns) {
     if (ns->mnt) {
         if (mount(NULL, "/", NULL, MS_REC | MS_PRIVATE, NULL) == -1) {
             return -1;
