@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/openat2.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mount.h>
@@ -107,7 +108,64 @@ static bool reserved(const char* path) {
 static int compare_rules(const void* lhs, const void* rhs) {
     const struct nautilite_fs_rule* a = lhs;
     const struct nautilite_fs_rule* b = rhs;
-    return strcmp(a->path, b->path);
+    int order = strcmp(a->path, b->path);
+    return order ? order : (int)a->action - (int)b->action;
+}
+
+static int restrict_dir(const struct nautilite_fs_rule* rule, uint64_t flags) {
+    int target = open_dir(rule->path + 1);
+    if (target < 0)
+        return -1;
+    int rc;
+    if (rule->action == NAUTILITE_NOEXEC) {
+        rc = bind_dir(target, target, MOUNT_ATTR_NOEXEC);
+    } else {
+        char fdpath[64];
+        snprintf(fdpath, sizeof(fdpath), "/proc/self/fd/%d", target);
+        unsigned long opts = MS_NOSUID | MS_NODEV;
+        if (flags & MOUNT_ATTR_NOEXEC)
+            opts |= MS_NOEXEC;
+        if (rule->action == NAUTILITE_DENY)
+            opts |= MS_RDONLY | MS_NOEXEC;
+        rc = mount("tmpfs", fdpath, "tmpfs", opts,
+                   rule->action == NAUTILITE_DENY ? "mode=0000" : "mode=1777");
+    }
+    int error = errno;
+    close(target);
+    errno = error;
+    return rc;
+}
+
+static int apply_rule(const struct nautilite_fs_rule* rules, size_t i) {
+    const struct nautilite_fs_rule* rule = &rules[i];
+    uint64_t flags = 0;
+    bool host = false;
+    for (size_t j = 0; j < i; ++j) {
+        if (!beneath(rule->path, rules[j].path))
+            continue;
+        enum nautilite_fs_action parent = rules[j].action;
+        if (parent == NAUTILITE_DENY ||
+            (parent == NAUTILITE_READONLY && rule->action == NAUTILITE_ALLOW) ||
+            (!strcmp(rule->path, rules[j].path) &&
+             (rule->action != NAUTILITE_NOEXEC || parent == NAUTILITE_NOEXEC))) {
+            errno = EINVAL;
+            return -1;
+        }
+        if (parent == NAUTILITE_NOEXEC)
+            flags |= MOUNT_ATTR_NOEXEC;
+        else
+            host = parent != NAUTILITE_TMPFS;
+    }
+
+    // Only populate private tmpfs directories. Host targets must already exist.
+    if (!host && make_dirs(rule->path) == -1)
+        return -1;
+    if (rule->action == NAUTILITE_ALLOW || rule->action == NAUTILITE_READONLY) {
+        if (rule->action == NAUTILITE_READONLY)
+            flags |= MOUNT_ATTR_RDONLY;
+        return bind_host(rule->path, flags);
+    }
+    return restrict_dir(rule, flags);
 }
 
 int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
@@ -115,7 +173,8 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
         return -1;
 
     for (size_t i = 0; i < fs->count; ++i) {
-        if (!fs->rules[i].path || reserved(fs->rules[i].path)) {
+        if ((unsigned)fs->rules[i].action > NAUTILITE_NOEXEC || !fs->rules[i].path ||
+            reserved(fs->rules[i].path)) {
             errno = EINVAL;
             return -1;
         }
@@ -125,16 +184,16 @@ int setup_filesystem(const char* root, const struct nautilite_filesystem* fs) {
     if (mount_system() == -1)
         return -1;
 
-    // The child has a private copy. Mount parents before their descendants.
-    if (fs->count > 1)
-        qsort(fs->rules, fs->count, sizeof(*fs->rules), compare_rules);
-    for (size_t i = 0; i < fs->count; ++i) {
-        const struct nautilite_fs_rule* rule = &fs->rules[i];
-        if (rule->action == NAUTILITE_ALLOW || rule->action == NAUTILITE_READONLY) {
-            uint64_t flags = rule->action == NAUTILITE_READONLY ? MOUNT_ATTR_RDONLY : 0;
-            if (bind_host(rule->path, flags) == -1)
-                return -1;
-        }
-    }
-    return 0;
+    if (!fs->count)
+        return 0;
+    struct nautilite_fs_rule* rules = reallocarray(NULL, fs->count, sizeof(*rules));
+    if (!rules)
+        return -1;
+    memcpy(rules, fs->rules, fs->count * sizeof(*rules));
+    qsort(rules, fs->count, sizeof(*rules), compare_rules);
+    int rc = 0;
+    for (size_t i = 0; i < fs->count && rc == 0; ++i)
+        rc = apply_rule(rules, i);
+    free(rules);
+    return rc;
 }
