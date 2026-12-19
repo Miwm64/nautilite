@@ -125,7 +125,7 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
         return -1;
     }
 
-    if (filesystem) {
+    if (filesystem && !config->filesystem) {
         config->filesystem = calloc(1, sizeof(*config->filesystem));
         if (!config->filesystem)
             return -1;
