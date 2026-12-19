@@ -45,3 +45,10 @@ set_tests_properties(cgroup.limits PROPERTIES TIMEOUT 5)
 add_test(NAME filesystem.isolation COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/filesystem.sh"
          $<TARGET_FILE:nautilite>)
 set_tests_properties(filesystem.isolation PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 15)
+
+add_executable(check_security component/check_security.c)
+foreach(case IN ITEMS ordinary namespace identity)
+    add_test(NAME security.${case} COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/security.sh"
+             $<TARGET_FILE:nautilite> $<TARGET_FILE:check_security> ${case})
+    set_tests_properties(security.${case} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 10)
+endforeach()
