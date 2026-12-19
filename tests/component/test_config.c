@@ -27,6 +27,9 @@ static void defaults(void** state) {
     (void)state;
     struct nautilite_config config = {.limits.pids_max = 1};
     assert_int_equal(load("", &config), 0);
+    assert_int_equal(config.limits.cpu_percent, 0);
+    assert_int_equal(config.limits.pids_max, 0);
+    assert_int_equal(config.limits.memory_bytes, 0);
     assert_null(unsupported_setting(&config));
     assert_int_equal(load("namespaces.net = false # disabled", &config), 0);
     assert_null(unsupported_setting(&config));
@@ -45,11 +48,14 @@ static void valid(void** state) {
     assert_true(config.namespaces.mnt);
     assert_int_equal(config.limits.memory_bytes, INT64_MAX);
     assert_int_equal(config.limits.pids_max, INT_MAX);
-    assert_string_equal(unsupported_setting(&config), "limits.memory_bytes");
+    assert_null(unsupported_setting(&config));
     assert_int_equal(load("limits.pids_max=1", &config), 0);
-    assert_string_equal(unsupported_setting(&config), "limits.pids_max");
+    assert_null(unsupported_setting(&config));
     assert_int_equal(load("limits.memory_bytes=1", &config), 0);
-    assert_string_equal(unsupported_setting(&config), "limits.memory_bytes");
+    assert_null(unsupported_setting(&config));
+    assert_int_equal(load("limits.cpu_percent=1600", &config), 0);
+    assert_int_equal(config.limits.cpu_percent, 1600);
+    assert_null(unsupported_setting(&config));
 }
 
 static void invalid(void** state) {
@@ -64,6 +70,10 @@ static void invalid(void** state) {
         "namespaces.user=true",
         "limits.ram=1",
         "limits.pids_max=0",
+        "limits.cpu_percent=0",
+        "limits.cpu_percent=-1",
+        "limits.cpu_percent=2147483648",
+        "limits.cpu_percent=0.5",
         "limits.memory_bytes=-1",
         "limits.pids_max=2147483648",
         "limits.memory_bytes=9223372036854775808",

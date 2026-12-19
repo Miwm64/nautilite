@@ -1,6 +1,7 @@
 #ifndef INTERNAL_H
 #define INTERNAL_H
 
+#include <linux/limits.h>
 #include <sys/types.h>
 
 #include <nautilite/nautilite.h>
@@ -15,10 +16,22 @@ _Noreturn void child_fail(int fd, struct child_error report);
 int read_child_error(int fd, enum nautilite_failure* stage);
 
 // Returns the child's PID in the parent, 0 in the child, or -1 on error.
-pid_t create_process(const struct nautilite_namespaces* ns);
+pid_t create_process(const struct nautilite_namespaces* ns, int cgroup_fd);
 
 // Waits for the child, retrying on EINTR.
 // Stores the wait status and returns 0 on success, -1 on failure.
 int wait_process(pid_t pid, int* status);
+
+
+struct nautilite_cgroup {
+    char path[PATH_MAX];
+    int fd;
+};
+
+int create_cgroup(struct nautilite_cgroup* cg);
+
+int configure_cgroup(const struct nautilite_cgroup* cg, const struct nautilite_limits* limits);
+
+int destroy_cgroup(struct nautilite_cgroup* cg);
 
 #endif
