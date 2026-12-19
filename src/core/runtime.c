@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <sys/mount.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -8,7 +9,8 @@
 #include <nautilite/nautilite.h>
 
 static _Noreturn void child_run(const char* path, char* const argv[],
-                                const struct nautilite_namespaces* ns, int pipe_write_fd);
+                                const struct nautilite_options* options, const char* root,
+                                int pipe_write_fd);
 static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
 static int setup_namespaces(const struct nautilite_namespaces* ns);
 static bool has_limits(const struct nautilite_limits* limits);
@@ -17,12 +19,14 @@ static bool has_limits(const struct nautilite_limits* limits);
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options,
                   struct nautilite_result* result) {
     result->failure = NAUTILITE_RUNTIME;
-    if (options->filesystem) {
+    if (options->filesystem && !options->namespaces.mnt) {
         result->failure = NAUTILITE_SETUP;
-        errno = ENOTSUP;
+        errno = EINVAL;
         return -1;
     }
 
+    char root[] = "/tmp/nautilite.XXXXXX";
+    int rc = -1;
     struct nautilite_cgroup cg = {.fd = -1};
     if (has_limits(&options->limits)) {
         if (create_cgroup(&cg) == -1)
@@ -32,10 +36,12 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
             goto cleanup_cgroup;
     }
 
+    if (options->filesystem && !mkdtemp(root))
+        goto cleanup_cgroup;
 
     int pipefd[2];
     if (pipe2(pipefd, O_CLOEXEC) == -1) {
-        goto cleanup_cgroup;
+        goto cleanup_root;
     }
 
     const pid_t pid = create_process(&options->namespaces, cg.fd);
@@ -45,43 +51,54 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         close(pipefd[1]);
         close(pipefd[0]);
         errno = saved_errno;
-        goto cleanup_cgroup;
+        goto cleanup_root;
     }
     case 0: {
         close(pipefd[0]);
         if (cg.fd >= 0) {
             close(cg.fd);
         }
-        child_run(path, argv, &options->namespaces, pipefd[1]);
+        child_run(path, argv, options, root, pipefd[1]);
     }
     default: {
         close(pipefd[1]);
-        if (parent_run(pid, result, pipefd[0]) == -1)
-            goto cleanup_cgroup;
+        rc = parent_run(pid, result, pipefd[0]);
+    }
+    }
 
-        if (cg.fd >= 0 && destroy_cgroup(&cg) == -1) {
+cleanup_root:
+    if (options->filesystem) {
+        const int saved_errno = errno;
+        if (rmdir(root) == -1 && rc == 0) {
             result->failure = NAUTILITE_RUNTIME;
-            return -1;
+            rc = -1;
+        } else {
+            errno = saved_errno;
         }
-
-        return 0;
     }
-    }
-
 cleanup_cgroup:
     if (cg.fd >= 0) {
         const int saved_errno = errno;
-        destroy_cgroup(&cg);
+        if (destroy_cgroup(&cg) == -1 && rc == 0) {
+            result->failure = NAUTILITE_RUNTIME;
+            return -1;
+        }
         errno = saved_errno;
     }
-    return -1;
+    return rc;
 }
 
 static _Noreturn void child_run(const char* path, char* const argv[],
-                                const struct nautilite_namespaces* ns, int pipe_write_fd) {
-    if (setup_namespaces(ns) == -1) {
+                                const struct nautilite_options* options, const char* root,
+                                int pipe_write_fd) {
+    if (setup_namespaces(&options->namespaces) == -1 ||
+        (options->filesystem && setup_filesystem(root, options->filesystem) == -1)) {
         child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP, .error = errno});
     }
+
+    // Keep execution disabled until pivot_root is implemented.
+    if (options->filesystem)
+        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP, .error = ENOTSUP});
 
     execve(path, argv, NULL);
     child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
