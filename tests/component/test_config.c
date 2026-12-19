@@ -29,6 +29,11 @@ static void defaults(void** state) {
     (void)state;
     struct nautilite_config config = {.limits.pids_max = 1};
     assert_int_equal(load("", &config), 0);
+    assert_false(config.security.set_identity);
+    assert_int_equal(load("[security]\nuid=123\ngid=456", &config), 0);
+    assert_true(config.security.set_identity);
+    assert_int_equal(config.security.uid, 123);
+    assert_int_equal(config.security.gid, 456);
     assert_int_equal(config.limits.cpu_percent, 0);
     assert_int_equal(config.limits.pids_max, 0);
     assert_int_equal(config.limits.memory_bytes, 0);
@@ -139,6 +144,14 @@ static void invalid(void** state) {
     const char* cases[] = {
         "[limits",
         "[unknown]",
+        "[security]",
+        "security.uid=1",
+        "security.gid=1",
+        "security.uid=0\nsecurity.gid=1",
+        "security.uid=1\nsecurity.gid=-1",
+        "security.uid=4294967295\nsecurity.gid=1",
+        "security.uid=1\nsecurity.gid=4294967296",
+        "security.uid=1\nsecurity.other=2",
         "[namespaces.extra]",
         "pid=true",
         "limits=[]",

@@ -120,7 +120,13 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
                        struct nautilite_config* config) {
     const bool namespaces = strcmp(name, "namespaces") == 0;
     const bool filesystem = strcmp(name, "filesystem") == 0;
-    if ((!namespaces && !filesystem && strcmp(name, "limits") != 0) || table->type != TOML_TABLE) {
+    const bool security = strcmp(name, "security") == 0;
+    if (security && (table->type != TOML_TABLE || table->u.tab.size != 2)) {
+        warnx("%s: security requires uid and gid", path);
+        return -1;
+    }
+    if ((!security && !namespaces && !filesystem && strcmp(name, "limits") != 0) ||
+        table->type != TOML_TABLE) {
         warnx("%s: unknown or invalid table '%s'", path, name);
         return -1;
     }
@@ -137,7 +143,18 @@ static int parse_table(const char* path, const char* name, const toml_datum_t* t
             warnx("%s: invalid key in '%s'", path, name);
             return -1;
         }
-        if (filesystem) {
+        if (security) {
+            if (value->type != TOML_INT64 || value->u.int64 <= 0 || value->u.int64 >= UINT32_MAX ||
+                (strcmp(key, "uid") && strcmp(key, "gid"))) {
+                warnx("%s: invalid security.%s (expected non-root uid and gid)", path, key);
+                return -1;
+            }
+            if (strcmp(key, "uid") == 0)
+                config->security.uid = (uid_t)value->u.int64;
+            else
+                config->security.gid = (gid_t)value->u.int64;
+            config->security.set_identity = true;
+        } else if (filesystem) {
             if (parse_rules(config->filesystem, key, value) != 0) {
                 warnx("%s: invalid or conflicting filesystem.%s", path, key);
                 return -1;

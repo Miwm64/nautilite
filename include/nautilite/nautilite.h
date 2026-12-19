@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <sys/types.h>
 
 enum termination_type { TERMINATION_EXITED, TERMINATION_SIGNALED };
 
@@ -49,10 +50,17 @@ struct nautilite_filesystem {
     size_t count;
 };
 
+struct nautilite_security {
+    uid_t uid;
+    gid_t gid;
+    bool set_identity;
+};
+
 struct nautilite_options {
     struct nautilite_namespaces namespaces;
     struct nautilite_limits limits;
     const struct nautilite_filesystem* filesystem;
+    struct nautilite_security security;
 };
 
 
