@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -46,7 +47,32 @@ static int write_control_file(int dirfd, const char* name, const char* value) {
     return close(fd);
 }
 
-int configure_cgroup(const struct nautilite_cgroup *cg, const struct nautilite_limits *limits) {
+int configure_cgroup(const struct nautilite_cgroup *cg,  const struct nautilite_limits *limits) {
+    char value[64];
+
+    if (limits->ram_size_max != 0) {
+        snprintf(value, sizeof(value), "%" PRIu64, limits->ram_size_max);
+        if (write_control_file(cg->fd, "memory.max", value) == -1) {
+            return -1;
+        }
+    }
+
+    if (limits->pids_max != 0) {
+        snprintf(value, sizeof(value), "%d", limits->pids_max);
+        if (write_control_file(cg->fd, "pids.max", value) == -1) {
+            return -1;
+        }
+    }
+
+    if (limits->cpu_percent != 0) {
+        const uint64_t quota = (uint64_t)limits->cpu_percent * 1000;
+        snprintf(value, sizeof(value), "%" PRIu64 " 100000", quota);
+
+        if (write_control_file(cg->fd, "cpu.max", value) == -1) {
+            return -1;
+        }
+    }
+
     return 0;
 }
 
