@@ -88,6 +88,10 @@ int main(int argc, char** argv) {
                 config.namespaces.net,
                 config.namespaces.mnt,
             },
+        .limits = {
+            .ram_size_max = config.limits.memory_bytes,
+            .pids_max = config.limits.pids_max,
+        }
     };
     struct nautilite_result result;
 

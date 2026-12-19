@@ -92,9 +92,5 @@ done:
 }
 
 const char* unsupported_setting(const struct nautilite_config* config) {
-    if (config->limits.memory_bytes)
-        return "limits.memory_bytes";
-    if (config->limits.pids_max)
-        return "limits.pids_max";
     return NULL;
 }

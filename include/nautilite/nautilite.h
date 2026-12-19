@@ -20,8 +20,14 @@ struct nautilite_namespaces {
     bool mnt;
 };
 
+struct nautilite_limits {
+    uint64_t ram_size_max;
+    int pids_max;
+};
+
 struct nautilite_options {
     struct nautilite_namespaces namespaces;
+    struct nautilite_limits limits;
 };
 
 
