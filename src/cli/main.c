@@ -80,9 +80,17 @@ int main(int argc, char** argv) {
         return NAUTILITE_USAGE;
     }
 
+    struct nautilite_options run_options = {
+        .namespaces = {
+            config.namespaces.pid,
+            config.namespaces.uts,
+            config.namespaces.net,
+            config.namespaces.mnt,
+        },
+    };
     struct nautilite_result result;
 
-    if (nautilite_run(command[0], command, &result) == -1) {
+    if (nautilite_run(command[0], command, &run_options, &result) == -1) {
         const int code = error_exit_code(errno);
         warn("cannot run %s", command[0]);
         return code;

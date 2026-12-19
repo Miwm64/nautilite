@@ -3,8 +3,11 @@
 
 #include <sys/types.h>
 
+#include <nautilite/nautilite.h>
+
+
 // Returns the child's PID in the parent, 0 in the child, or -1 on error.
-pid_t create_process(void);
+pid_t create_process(const struct nautilite_namespaces* ns);
 
 // Waits for the child, retrying on EINTR.
 // Stores the wait status and returns 0 on success, -1 on failure.

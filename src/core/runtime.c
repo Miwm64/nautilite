@@ -1,8 +1,9 @@
 #include <errno.h>
 #include <fcntl.h>
-#include <stdlib.h>
+#include <stdio.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <stdlib.h>
 
 #include "internal.h"
 #include <nautilite/nautilite.h>
@@ -11,13 +12,13 @@ static _Noreturn void child_run(const char* path, char* const argv[], int pipe_w
 static int parent_run(const pid_t pid, struct nautilite_result* result, int pipe_read_fd);
 
 
-int nautilite_run(const char* path, char* const argv[], struct nautilite_result* result) {
+int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options, struct nautilite_result* result) {
     int pipefd[2];
     if (pipe2(pipefd, O_CLOEXEC) == -1) {
         return -1;
     }
 
-    const pid_t pid = create_process();
+    const pid_t pid = create_process(&options->namespaces);
     switch (pid) {
     case -1: {
         const int saved_errno = errno;
