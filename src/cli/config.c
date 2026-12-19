@@ -23,8 +23,9 @@ void free_config(struct nautilite_config* config) {
     if (!fs) {
         return;
     }
-    for (size_t i = 0; i < fs->count; ++i)
+    for (size_t i = 0; i < fs->count; ++i) {
         free((void*)fs->rules[i].path);
+    }
     free(fs->rules);
     free(fs);
     config->filesystem = NULL;
@@ -110,8 +111,9 @@ static int parse_rules(struct nautilite_filesystem* fs, const char* key,
                                         [NAUTILITE_TMPFS] = "tmpfs",
                                         [NAUTILITE_NOEXEC] = "noexec"};
     size_t action = 0;
-    while (action < sizeof(names) / sizeof(*names) && strcmp(key, names[action]) != 0)
+    while (action < sizeof(names) / sizeof(*names) && strcmp(key, names[action]) != 0) {
         ++action;
+    }
     if (action == sizeof(names) / sizeof(*names) || array->type != TOML_ARRAY) {
         return -1;
     }

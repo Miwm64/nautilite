@@ -47,8 +47,9 @@ void end_supervision(const struct supervision* state) {
 
 int begin_supervision(struct supervision* state) {
     sigemptyset(&state->watched);
-    for (size_t i = 0; i < sizeof(signals) / sizeof(signals[0]); ++i)
+    for (size_t i = 0; i < sizeof(signals) / sizeof(signals[0]); ++i) {
         sigaddset(&state->watched, signals[i]);
+    }
     if (sigprocmask(SIG_BLOCK, &state->watched, &state->original) == -1) {
         return -1;
     }

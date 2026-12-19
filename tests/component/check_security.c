@@ -31,7 +31,8 @@ int main(int argc, char** argv) {
         return 6;
     }
     char line[256];
-    while (fgets(line, sizeof(line), status))
+    while (fgets(line, sizeof(line), status)) {
         fputs(line, stdout);
+    }
     return fclose(status) != 0;
 }
