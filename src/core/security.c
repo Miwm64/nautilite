@@ -42,6 +42,9 @@ int setup_security(const struct nautilite_security* security, struct child_error
         return failed(report, "require non-root uid and gid");
     }
 
+    if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == -1)
+        return failed(report, "PR_SET_NO_NEW_PRIVS");
+
     struct __user_cap_header_struct header = {.version = _LINUX_CAPABILITY_VERSION_3};
     if (drop_bounding_set(&header, report) == -1)
         return -1;
