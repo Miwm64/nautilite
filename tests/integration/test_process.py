@@ -9,3 +9,10 @@ def test_arguments(run_nautilite):
 
     assert result.returncode == 0
     assert result.stdout == "<a b><>"
+
+
+def test_missing_executable(run_nautilite, tmp_path):
+    result = run_nautilite(tmp_path / "missing")
+
+    assert result.returncode == 127
+    assert "missing" in result.stderr
