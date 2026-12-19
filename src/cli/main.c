@@ -37,8 +37,9 @@ static int error_exit_code(int error) {
 
 static uint32_t sudo_id(const char* name) {
     const char* text = getenv(name);
-    if (!text || !*text || strspn(text, "0123456789") != strlen(text))
+    if (!text || !*text || strspn(text, "0123456789") != strlen(text)) {
         return 0;
+    }
     const unsigned long value = strtoul(text, NULL, 10);
     return value < UINT32_MAX ? (uint32_t)value : 0;
 }
@@ -124,14 +125,15 @@ int main(int argc, char** argv) {
         }
         const int code =
             result.failure == NAUTILITE_EXEC ? error_exit_code(errno) : NAUTILITE_RUNTIME_ERROR;
-        if (result.failure == NAUTILITE_EXEC && result.detail[0])
+        if (result.failure == NAUTILITE_EXEC && result.detail[0]) {
             warn("cannot run %s: %s", command[0], result.detail);
-        else if (result.failure == NAUTILITE_EXEC)
+        } else if (result.failure == NAUTILITE_EXEC) {
             warn("execve '%s'", command[0]);
-        else if (result.detail[0])
+        } else if (result.detail[0]) {
             warn("%s", result.detail);
-        else
+        } else {
             warn("cannot run %s", command[0]);
+        }
         return code;
     }
 

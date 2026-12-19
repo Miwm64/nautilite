@@ -44,8 +44,9 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         return -1;
     }
     struct supervision state;
-    if (begin_supervision(&state) == -1)
+    if (begin_supervision(&state) == -1) {
         return -1;
+    }
     char root[] = "/tmp/nautilite.XXXXXX";
     int rc = -1;
     struct nautilite_cgroup cg = {.fd = -1};
@@ -61,8 +62,9 @@ int nautilite_run(const char* path, char* const argv[], const struct nautilite_o
         }
     }
 
-    if (options->filesystem && !mkdtemp(root))
+    if (options->filesystem && !mkdtemp(root)) {
         goto cleanup_cgroup;
+    }
 
     int pipefd[2];
     if (pipe2(pipefd, O_CLOEXEC) == -1) {
@@ -110,8 +112,9 @@ cleanup_cgroup:
             runtime_detail(result, "destroy cgroup ", cg.path);
             result->failure = NAUTILITE_RUNTIME;
             rc = -1;
-        } else
+        } else {
             errno = saved_errno;
+        }
     }
     end_supervision(&state);
     return rc;
@@ -123,9 +126,10 @@ static _Noreturn void child_run(const char* path, char* const argv[],
     char cwd[PATH_MAX];
     const bool relative = path[0] != '/';
     if (options->filesystem && !getcwd(cwd, sizeof(cwd))) {
-        if (relative)
+        if (relative) {
             child_fail(pipe_write_fd,
                        (struct child_error){.stage = NAUTILITE_EXEC, .error = errno});
+        }
         cwd[0] = '\0';
     }
 
@@ -149,20 +153,23 @@ static _Noreturn void child_run(const char* path, char* const argv[],
 
     if (options->namespaces.pid) {
         const pid_t command = fork();
-        if (command == -1)
+        if (command == -1) {
             child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP,
                                                            .error = errno,
                                                            .detail = "fork sandbox command"});
+        }
         if (command > 0) {
             int status;
-            if (wait_process(command, true, &status, state) == -1)
+            if (wait_process(command, true, &status, state) == -1) {
                 child_fail(pipe_write_fd,
                            (struct child_error){.stage = NAUTILITE_RUNTIME,
                                                 .error = errno,
                                                 .detail = "wait for sandbox command"});
+            }
             // Exiting namespace init also terminates surviving descendants.
-            if (WIFEXITED(status))
+            if (WIFEXITED(status)) {
                 _exit(WEXITSTATUS(status));
+            }
             struct child_error report_status = {.stage = NAUTILITE_NONE, .status = status};
             ssize_t n;
             do {

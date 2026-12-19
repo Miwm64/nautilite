@@ -49,8 +49,9 @@ int begin_supervision(struct supervision* state) {
     sigemptyset(&state->watched);
     for (size_t i = 0; i < sizeof(signals) / sizeof(signals[0]); ++i)
         sigaddset(&state->watched, signals[i]);
-    if (sigprocmask(SIG_BLOCK, &state->watched, &state->original) == -1)
+    if (sigprocmask(SIG_BLOCK, &state->watched, &state->original) == -1) {
         return -1;
+    }
 
     // PID 1 accepts forwarded signals only with a handler installed.
     struct sigaction action = {.sa_handler = caught, .sa_flags = SA_NOCLDSTOP};
@@ -67,25 +68,30 @@ int begin_supervision(struct supervision* state) {
 int wait_process(pid_t pid, bool reap_all, int* status, const struct supervision* state) {
     for (;;) {
         const pid_t done = waitpid(reap_all ? -1 : pid, status, WNOHANG);
-        if (done == pid)
+        if (done == pid) {
             return 0;
-        if (done > 0)
+        }
+        if (done > 0) {
             continue;
+        }
         if (done == -1) {
-            if (errno == EINTR)
+            if (errno == EINTR) {
                 continue;
+            }
             return -1;
         }
         siginfo_t info;
         const int sig = sigwaitinfo(&state->watched, &info);
         if (sig == -1) {
-            if (errno == EINTR)
+            if (errno == EINTR) {
                 continue;
+            }
             return -1;
         }
         // Terminal-generated signals already reach the foreground group.
-        if (sig != SIGCHLD && info.si_code != SI_KERNEL)
+        if (sig != SIGCHLD && info.si_code != SI_KERNEL) {
             (void)kill(pid, sig);
+        }
     }
 }
 
