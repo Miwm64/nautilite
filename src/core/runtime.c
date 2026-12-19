@@ -18,6 +18,7 @@ static bool has_limits(const struct nautilite_limits* limits);
 
 int nautilite_run(const char* path, char* const argv[], const struct nautilite_options* options,
                   struct nautilite_result* result) {
+    result->detail[0] = '\0';
     result->failure = NAUTILITE_RUNTIME;
     if (options->filesystem && !options->namespaces.mnt) {
         result->failure = NAUTILITE_SETUP;
@@ -100,10 +101,12 @@ static _Noreturn void child_run(const char* path, char* const argv[],
         cwd[0] = '\0';
     }
 
+    struct child_error report = {.stage = NAUTILITE_SETUP, .detail = "make '/' private"};
     if (setup_namespaces(&options->namespaces) == -1 ||
         (options->filesystem &&
-         setup_filesystem(root, options->filesystem, options->namespaces.pid) == -1)) {
-        child_fail(pipe_write_fd, (struct child_error){.stage = NAUTILITE_SETUP, .error = errno});
+         setup_filesystem(root, options->filesystem, options->namespaces.pid, &report) == -1)) {
+        report.error = errno;
+        child_fail(pipe_write_fd, report);
     }
 
     // Resolve the original directory inside the new root only.
@@ -115,19 +118,18 @@ static _Noreturn void child_run(const char* path, char* const argv[],
 }
 
 static int parent_run(pid_t pid, struct nautilite_result* result, int pipe_read_fd) {
-    enum nautilite_failure stage = NAUTILITE_RUNTIME;
-    const int rc = read_child_error(pipe_read_fd, &stage);
+    const int rc = read_child_error(pipe_read_fd, result);
     const int read_errno = errno;
     close(pipe_read_fd);
 
     // Reap the child even if reading its error failed.
     int status;
     if (wait_process(pid, &status) == -1) {
+        result->failure = NAUTILITE_RUNTIME;
         return -1;
     }
 
     if (rc == -1) {
-        result->failure = stage;
         errno = read_errno;
         return -1;
     }

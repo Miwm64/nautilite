@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
     free_config(&config);
     if (rc == -1) {
         if (result.failure == NAUTILITE_SETUP) {
-            warn("child setup failed");
+            warn("child setup failed: %s", result.detail);
             return NAUTILITE_RUNTIME_ERROR;
         }
         const int code =

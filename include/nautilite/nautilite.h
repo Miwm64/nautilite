@@ -8,11 +8,14 @@ enum termination_type { TERMINATION_EXITED, TERMINATION_SIGNALED };
 
 enum nautilite_failure { NAUTILITE_NONE, NAUTILITE_RUNTIME, NAUTILITE_SETUP, NAUTILITE_EXEC };
 
-// Interpretation of value depends on the termination type.
+#define NAUTILITE_DETAIL_SIZE 1024
+
 struct nautilite_result {
     enum termination_type type;
+    // Interpretation of value depends on the termination type.
     int value;
     enum nautilite_failure failure;
+    char detail[NAUTILITE_DETAIL_SIZE];
 };
 
 struct nautilite_namespaces {

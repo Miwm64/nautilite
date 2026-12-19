@@ -65,10 +65,14 @@ run "$base/rw/downloads/program" && exit 1 || test "$?" = 126
 run /missing && exit 1 || test "$?" = 127
 for path in link missing; do
     sed -i "s|rw/secret|rw/$path|" "$base/config"
-    run /bin/true && exit 1 || test "$?" = 125
+    run /bin/true 2>"$base/error" && exit 1 || test "$?" = 125
+    grep -Fq "mask '$base/rw/$path'" "$base/error"
     sed -i "s|rw/$path|rw/secret|" "$base/config"
 done
 test ! -e "$base/rw/missing"
+sed -i "s|^allow = .*|allow = [\"$base/missing\"]|" "$base/config"
+run /bin/true 2>"$base/error" && exit 1 || test "$?" = 125
+grep -Fq "bind mount '$base/missing'" "$base/error"
 cmp "$base/before" /proc/self/mountinfo
 
 # unshare maps the test process to UID 0, as in a sudo invocation.

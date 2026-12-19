@@ -70,7 +70,14 @@ static int bind_host(const char* path, uint64_t flags) {
     return 0;
 }
 
-static int mount_system(void) {
+static int setup_error(struct child_error* report, const char* operation, const char* path) {
+    int error = errno;
+    (void)snprintf(report->detail, sizeof(report->detail), "%s '%s'", operation, path);
+    errno = error;
+    return -1;
+}
+
+static int mount_system(struct child_error* report) {
     for (size_t i = 0; system_dirs[i]; ++i) {
         const char* path = system_dirs[i];
         char link[PATH_MAX];
@@ -78,15 +85,15 @@ static int mount_system(void) {
         if (n >= 0) {
             link[n] = '\0';
             if (symlink(link, path + 1) == -1)
-                return -1;
+                return setup_error(report, "create symlink", path);
             continue;
         }
         if (errno == ENOENT && i != 0)
             continue;
         if (errno != EINVAL || make_dirs(path) == -1)
-            return -1;
+            return setup_error(report, "prepare mount", path);
         if (bind_host(path, MOUNT_ATTR_RDONLY) == -1)
-            return -1;
+            return setup_error(report, "bind mount", path);
     }
     return 0;
 }
@@ -167,48 +174,62 @@ static int apply_rule(const struct nautilite_fs_rule* rules, size_t i) {
     return restrict_dir(rule, flags);
 }
 
-static int prepare_root(const char* root, const struct nautilite_filesystem* fs) {
+static int prepare_root(const char* root, const struct nautilite_filesystem* fs,
+                        struct child_error* report) {
     if (mount("tmpfs", root, "tmpfs", MS_NOSUID | MS_NODEV, "mode=0755") == -1 || chdir(root) == -1)
-        return -1;
+        return setup_error(report, "prepare tmpfs root", root);
 
     for (size_t i = 0; i < fs->count; ++i) {
         if ((unsigned)fs->rules[i].action > NAUTILITE_NOEXEC || !fs->rules[i].path ||
             reserved(fs->rules[i].path)) {
             errno = EINVAL;
-            return -1;
+            return setup_error(report, "validate rule", fs->rules[i].path ? fs->rules[i].path : "");
         }
         if (make_dirs(fs->rules[i].path) == -1)
-            return -1;
+            return setup_error(report, "create directory", fs->rules[i].path);
     }
-    if (mount_system() == -1)
+    if (mount_system(report) == -1)
         return -1;
 
     if (!fs->count)
         return 0;
     struct nautilite_fs_rule* rules = reallocarray(NULL, fs->count, sizeof(*rules));
     if (!rules)
-        return -1;
+        return setup_error(report, "allocate rules for", root);
     memcpy(rules, fs->rules, fs->count * sizeof(*rules));
     qsort(rules, fs->count, sizeof(*rules), compare_rules);
     int rc = 0;
-    for (size_t i = 0; i < fs->count && rc == 0; ++i)
-        rc = apply_rule(rules, i);
+    static const char* const operations[] = {[NAUTILITE_ALLOW] = "bind mount",
+                                             [NAUTILITE_READONLY] = "bind mount read-only",
+                                             [NAUTILITE_DENY] = "mask",
+                                             [NAUTILITE_NOEXEC] = "set noexec on",
+                                             [NAUTILITE_TMPFS] = "mount tmpfs at"};
+    for (size_t i = 0; i < fs->count; ++i) {
+        if (apply_rule(rules, i) == -1) {
+            rc = setup_error(report, operations[rules[i].action], rules[i].path);
+            break;
+        }
+    }
     free(rules);
     return rc;
 }
 
-int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid) {
-    if (prepare_root(root, fs) == -1)
+int setup_filesystem(const char* root, const struct nautilite_filesystem* fs, bool pid,
+                     struct child_error* report) {
+    if (prepare_root(root, fs, report) == -1)
         return -1;
 
     if (pid && (mkdir("proc", 0555) == -1 ||
                 mount("proc", "proc", "proc", MS_NOSUID | MS_NODEV | MS_NOEXEC, NULL) == -1))
-        return -1;
+        return setup_error(report, "mount procfs at", "/proc");
 
-    if (mkdir(".old_root", 0700) == -1 || syscall(SYS_pivot_root, ".", ".old_root") == -1 ||
-        chdir("/") == -1 || umount2("/.old_root", MNT_DETACH) == -1 || rmdir("/.old_root") == -1)
-        return -1;
+    if (mkdir(".old_root", 0700) == -1 || syscall(SYS_pivot_root, ".", ".old_root") == -1)
+        return setup_error(report, "pivot_root", root);
+    if (chdir("/") == -1 || umount2("/.old_root", MNT_DETACH) == -1 || rmdir("/.old_root") == -1)
+        return setup_error(report, "detach old root", "/.old_root");
 
     // Keep the child error pipe available until execve.
-    return close_range(3, ~0U, CLOSE_RANGE_CLOEXEC);
+    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC) == -1)
+        return setup_error(report, "mark descriptors close-on-exec for", "/");
+    return 0;
 }
