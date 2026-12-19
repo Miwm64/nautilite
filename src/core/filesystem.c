@@ -1,4 +1,3 @@
-#define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/openat2.h>
@@ -18,7 +17,7 @@ static int make_dirs(const char* path) {
         errno = EINVAL;
         return -1;
     }
-    strcpy(dir, path + 1);
+    memcpy(dir, path + 1, strlen(path + 1) + 1);
     for (char* part = dir;;) {
         char* slash = strchr(part, '/');
         if (slash)
@@ -36,12 +35,12 @@ static int make_dirs(const char* path) {
     }
 }
 
-static int bind_dir(int source, int target, uint64_t flags) {
+static int bind_dir(int source, struct mount_attr attr, int target) {
     int tree = open_tree(source, "", AT_EMPTY_PATH | OPEN_TREE_CLONE | OPEN_TREE_CLOEXEC);
     if (tree < 0)
         return -1;
 
-    struct mount_attr attr = {.attr_set = MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV | flags};
+    attr.attr_set |= MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV;
     int rc = mount_setattr(tree, "", AT_EMPTY_PATH, &attr, sizeof(attr));
     if (rc == 0)
         rc = move_mount(tree, "", target, "", MOVE_MOUNT_F_EMPTY_PATH | MOVE_MOUNT_T_EMPTY_PATH);
@@ -64,7 +63,7 @@ static int bind_host(const char* path, uint64_t flags) {
     if (source < 0)
         return -1;
     int target = open_dir(path + 1);
-    if (target < 0 || bind_dir(source, target, flags) == -1)
+    if (target < 0 || bind_dir(source, (struct mount_attr){.attr_set = flags}, target) == -1)
         return -1;
     close(source);
     close(target);
@@ -118,10 +117,10 @@ static int restrict_dir(const struct nautilite_fs_rule* rule, uint64_t flags) {
         return -1;
     int rc;
     if (rule->action == NAUTILITE_NOEXEC) {
-        rc = bind_dir(target, target, MOUNT_ATTR_NOEXEC);
+        rc = bind_dir(target, (struct mount_attr){.attr_set = MOUNT_ATTR_NOEXEC}, target);
     } else {
         char fdpath[64];
-        snprintf(fdpath, sizeof(fdpath), "/proc/self/fd/%d", target);
+        (void)snprintf(fdpath, sizeof(fdpath), "/proc/self/fd/%d", target);
         unsigned long opts = MS_NOSUID | MS_NODEV;
         if (flags & MOUNT_ATTR_NOEXEC)
             opts |= MS_NOEXEC;

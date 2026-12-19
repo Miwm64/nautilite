@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -eu
+
+unshare -Urnmpf --mount-proc true || exit 77
+base=$(mktemp -d /tmp/nautilite-test.XXXXXXXX)
+trap 'rm -rf -- "$base"' EXIT
+mkdir -p "$base"/{rw/secret,rw/downloads,ro}
+touch "$base"/{hidden,rw/secret/marker,ro/marker}
+cp /bin/true "$base/rw/downloads/program"
+ln -s "$base/ro" "$base/rw/link"
+
+cat >"$base/config" <<TOML
+[namespaces]
+mnt = true
+pid = true
+[filesystem]
+deny = ["$base/rw/secret"]
+noexec = ["$base/rw/downloads"]
+allow = ["$base/rw"]
+readonly = ["$base/ro"]
+tmpfs = ["/tmp"]
+TOML
+
+# LeakSanitizer cannot inspect processes in the nested user namespace.
+run() {
+    ASAN_OPTIONS=detect_leaks=0 unshare -Urnm "$binary" -c "$base/config" "$@"
+}
+binary=$1
+cp /proc/self/mountinfo "$base/before"
+for pass in 1 2; do
+    run /bin/sh -ec '
+        test "$$" = 1
+        test "$PWD" = /
+        test -d /proc/1
+        test ! -e /proc/self/fd/8
+        test ! -e /.old_root
+        test ! -e "$1/hidden"
+        test ! -e "$1/rw/secret/marker"
+        test -f "$1/ro/marker"
+        if touch "$1/ro/write"; then exit 1; fi
+        test ! -e /tmp/private
+        touch /tmp/private "$1/rw/write"
+    ' sh "$base" 8</
+    test -f "$base/rw/write"
+    test ! -e "$base/ro/write"
+    test -f "$base/rw/secret/marker"
+done
+run "$base/rw/downloads/program" && exit 1 || test "$?" = 126
+run /missing && exit 1 || test "$?" = 127
+for path in link missing; do
+    sed -i "s|rw/secret|rw/$path|" "$base/config"
+    run /bin/true && exit 1 || test "$?" = 125
+    sed -i "s|rw/$path|rw/secret|" "$base/config"
+done
+test ! -e "$base/rw/missing"
+cmp "$base/before" /proc/self/mountinfo
